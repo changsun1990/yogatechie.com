@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, sendPasswordResetEmail,
-  signInWithEmailAndPassword, signInWithPopup, signOut as firebaseSignOut, updateProfile, type User,
+  createUserWithEmailAndPassword, FacebookAuthProvider, GoogleAuthProvider, OAuthProvider, onAuthStateChanged,
+  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut as firebaseSignOut, updateProfile, type User,
 } from "firebase/auth";
 import { httpsCallable } from "firebase/functions";
 import { auth, functions } from "../firebase";
@@ -15,6 +15,8 @@ interface AuthState {
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string, displayName: string): Promise<void>;
   signInWithGoogle(): Promise<void>;
+  signInWithApple(): Promise<void>;
+  signInWithFacebook(): Promise<void>;
   sendPasswordReset(email: string): Promise<void>;
   setDisplayName(name: string): Promise<void>;
   signOut(): Promise<void>;
@@ -40,6 +42,9 @@ export function authErrorMessage(error: unknown): string {
     case "auth/cancelled-popup-request": return "";
     case "auth/popup-blocked": return "Your browser blocked the sign-in window. Please allow pop-ups for yogatechie.com.";
     case "auth/unauthorized-domain": return "Signing in isn't enabled for this website yet.";
+    // Each email has one YogaGeek account, whichever way it was created
+    case "auth/account-exists-with-different-credential": return "There's already a YogaGeek account with this email. Please sign in the way you did before.";
+    case "auth/operation-not-allowed": return "This way of signing in isn't available yet. Please choose another.";
     default: return (error as Error)?.message ?? "Something went wrong. Please try again.";
   }
 }
@@ -84,6 +89,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async signInWithGoogle() {
       await signInWithPopup(auth, new GoogleAuthProvider());
+    },
+    async signInWithApple() {
+      // The same Apple accounts as Sign in with Apple in the iPhone app
+      const apple = new OAuthProvider("apple.com");
+      apple.addScope("email");
+      apple.addScope("name");
+      await signInWithPopup(auth, apple);
+    },
+    async signInWithFacebook() {
+      const facebook = new FacebookAuthProvider();
+      facebook.addScope("email");
+      await signInWithPopup(auth, facebook);
     },
     async sendPasswordReset(email) {
       await sendPasswordResetEmail(auth, email.trim());

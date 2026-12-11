@@ -913,3 +913,4 @@ a.dropdown-option { color: inherit; text-decoration: none; }
 .sidebar-iphone svg { flex: none; }
 .sidebar-iphone .soon-badge { margin-left: auto; padding: 2px 7px; font-size: 0.66rem; }
 @media (min-width: 861px) { .lp-footer-iphone { display: none; } }
+.auth-providers { display: flex; flex-direction: column; gap: 10px; }

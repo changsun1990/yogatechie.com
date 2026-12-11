@@ -6,6 +6,14 @@ import { Spinner } from "../components/ui";
 
 type Mode = "signin" | "signup" | "reset";
 
+/** Other ways in; each makes or opens the same YogaGeek account as in the iPhone app */
+const PROVIDERS = [
+  { icon: "google", label: "Google", signIn: "signInWithGoogle" },
+  { icon: "apple", label: "Apple", signIn: "signInWithApple" },
+  // Facebook is ready in the code; it's listed here once Facebook Login is set up in Firebase and Meta
+  // { icon: "facebook", label: "Facebook", signIn: "signInWithFacebook" },
+] as const;
+
 /** Sign in, create an account, or reset a password; the same accounts as the iPhone app */
 export function AuthPage({ mode }: { mode: Mode }) {
   const auth = useAuth();
@@ -119,12 +127,16 @@ export function AuthPage({ mode }: { mode: Mode }) {
           {mode !== "reset" && (
             <>
               <div className="divider-or"><span>or</span></div>
-              <button type="button" className="btn btn-secondary btn-block btn-lg" disabled={busy} onClick={() => run(async () => {
-                await auth.signInWithGoogle();
-                navigate(next, { replace: true });
-              })}>
-                <Icon name="google" />Continue with Google
-              </button>
+              <div className="auth-providers">
+                {PROVIDERS.map(({ icon, label, signIn }) => (
+                  <button key={icon} type="button" className="btn btn-secondary btn-block btn-lg" disabled={busy} onClick={() => run(async () => {
+                    await auth[signIn]();
+                    navigate(next, { replace: true });
+                  })}>
+                    <Icon name={icon} />Continue with {label}
+                  </button>
+                ))}
+              </div>
             </>
           )}
 
