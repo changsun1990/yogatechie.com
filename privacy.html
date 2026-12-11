@@ -4,154 +4,108 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Policy — YogaGeek</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    :root {
-      --green:   #7BA688;
-      --green-dk:#5a8568;
-      --cream:   #FAF7F2;
-      --ink:     #2C3E35;
-      --muted:   #7A8C83;
-      --card:    #FFFFFF;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--cream);
-      color: var(--ink);
-      line-height: 1.7;
-    }
-
-    nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 20px 40px;
-      background: var(--cream);
-    }
-    .logo {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--green-dk);
-      letter-spacing: -0.02em;
-      text-decoration: none;
-    }
-    nav a { color: var(--muted); text-decoration: none; font-size: 0.9rem; }
-    nav a:hover { color: var(--ink); }
-
-    .container {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 40px 24px 80px;
-    }
-
-    .page-header {
-      margin-bottom: 40px;
-      padding-bottom: 24px;
-      border-bottom: 1px solid rgba(0,0,0,0.08);
-    }
-    .page-header h1 {
-      font-size: 2rem;
-      font-weight: 300;
-      letter-spacing: -0.02em;
-      margin-bottom: 8px;
-    }
-    .effective-date {
-      font-size: 0.875rem;
-      color: var(--muted);
-    }
-
-    h2 {
-      font-size: 1.1rem;
-      font-weight: 600;
-      margin: 36px 0 12px;
-      color: var(--ink);
-    }
-    p { margin-bottom: 12px; color: #444; }
-    ul { margin: 8px 0 12px 20px; color: #444; }
-    li { margin-bottom: 6px; }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-      margin: 16px 0;
-    }
-    th {
-      text-align: left;
-      padding: 10px 12px;
-      background: var(--green);
-      color: #fff;
-      font-weight: 600;
-    }
-    td {
-      padding: 10px 12px;
-      border-bottom: 1px solid rgba(0,0,0,0.07);
-    }
-    tr:last-child td { border-bottom: none; }
-    tr:nth-child(even) td { background: rgba(123,166,136,0.06); }
-    a { color: var(--green-dk); }
-
-    footer {
-      text-align: center;
-      padding: 32px 24px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      border-top: 1px solid rgba(0,0,0,0.07);
-    }
-    footer a { color: var(--green-dk); text-decoration: none; }
-  </style>
+  <meta name="description" content="What YogaGeek collects on the web and iPhone, how it's used, and your choices." />
+  <link rel="icon" href="/images/icon-64.png" type="image/png" />
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,500&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/site.css" />
 </head>
 <body>
 
-  <nav>
-    <a class="logo" href="/">YogaGeek</a>
-    <a href="terms.html">Terms of Service</a>
+  <nav class="site-nav">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/images/icon-256.png" alt="" />YogaGeek</a>
+      <div class="nav-links">
+        <a class="hide-small" href="/terms.html">Terms</a>
+        <a href="/#/signin">Sign in</a>
+        <a class="btn btn-primary btn-small" href="/#/signup?next=%2Fpremium">Start free</a>
+      </div>
+    </div>
   </nav>
 
-  <div class="container">
-    <div class="page-header">
+  <main class="doc">
+    <div class="doc-head">
       <h1>Privacy Policy</h1>
-      <p class="effective-date">Effective date: March 1, 2026 · Last updated: November 11, 2026</p>
+      <p>Effective date: March 1, 2026 · Last updated: December 9, 2026</p>
     </div>
 
     <p>
-      YogaGeek LLC ("we," "us," or "our") operates the YogaGeek app and is committed
-      to protecting your privacy.
-      This Privacy Policy explains what information we collect, how we use it,
-      and your rights regarding your data.
+      YogaGeek LLC ("we," "us," or "our") operates YogaGeek — the iPhone app and the web app
+      at yogatechie.com — and is committed to protecting your privacy. This Privacy Policy
+      explains what information we collect, how we use it, and your rights regarding your data.
     </p>
 
     <h2>1. Information We Collect</h2>
 
-    <p><strong>Account Information</strong><br>
-    When you create an account, we collect:</p>
+    <h3>Account information</h3>
+    <p>When you create an account, we collect:</p>
     <ul>
       <li><strong>Email address</strong> — used to identify your account and send password reset emails</li>
       <li><strong>Display name</strong> — the name you provide during sign-up or through your Google or Apple account</li>
       <li><strong>User ID</strong> — a unique identifier assigned by Firebase Authentication</li>
     </ul>
-
     <p>We support sign-in via:</p>
     <ul>
       <li>Email and password</li>
-      <li>Google Sign-In (governed by <a href="https://policies.google.com/privacy" target="_blank">Google's Privacy Policy</a>)</li>
-      <li>Sign in with Apple (governed by <a href="https://www.apple.com/legal/privacy/" target="_blank">Apple's Privacy Policy</a>)</li>
+      <li>Google Sign-In (governed by <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>)</li>
+      <li>Sign in with Apple (governed by <a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple's Privacy Policy</a>)</li>
     </ul>
 
-    <p><strong>Yoga Practice Data</strong><br>
-    We store the content you create in the app:</p>
+    <h3>Yoga practice data</h3>
+    <p>We store the content you create:</p>
     <ul>
-      <li>Yoga sequences, sections, and pose entries you build or save</li>
-      <li>Custom pose names, breath cues, and notes you add</li>
+      <li>Yoga sequences, sections, groups, templates and pose entries you build or save</li>
+      <li>Custom pose names, breath cues, teaching cues, and notes you add</li>
+      <li>Profile details you choose to add (bio, experience, favorite styles, goals, practice times) and minutes practiced</li>
       <li>Practice settings and preferences</li>
     </ul>
     <p>This data is stored in your account in Google Firebase Firestore and linked to your user ID.</p>
 
-    <p><strong>Usage Data</strong><br>
-    We do not collect analytics, crash reports, or behavioral tracking data beyond what Firebase provides as part of its infrastructure.</p>
+    <h3>Community content</h3>
+    <p>
+      When you share a sequence, start a discussion, comment, or reply, that content is shown to
+      other YogaGeek users together with your display name. Likes and saves are stored with your
+      account and counted on the content you liked or saved.
+    </p>
+
+    <h3>Subscription information</h3>
+    <p>
+      If you subscribe to YogaGeek Premium on the website, your payment is handled by
+      <a href="https://stripe.com/privacy" target="_blank" rel="noopener">Stripe</a>. Stripe collects your payment
+      details directly; we never receive or store your full card number. We receive and store your
+      subscription status, plan, trial and renewal dates, and the Stripe customer ID linked to your
+      account, plus your email address, which we share with Stripe for receipts. If you subscribe in
+      the iPhone app, Apple handles the payment and we receive only the subscription's status.
+    </p>
+
+    <h3>Usage data</h3>
+    <p>
+      We do not collect analytics or behavioral tracking data beyond what Firebase provides as part
+      of its infrastructure. The iPhone app sends crash reports to Firebase Crashlytics so we can fix
+      problems. To protect the website from abuse, Google reCAPTCHA (through Firebase App Check)
+      evaluates your browser and device; this is governed by Google's
+      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and
+      <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a>.
+    </p>
+
+    <h3>On the website</h3>
+    <p>
+      The web app keeps you signed in and caches the pose library and your sequences in your browser's
+      storage so it opens quickly, and remembers your practice voice and music settings. We don't use
+      advertising cookies. The site loads fonts from Google Fonts.
+    </p>
+
+    <h3>Music during practice</h3>
+    <p>
+      Songs you choose from your own computer play only in your browser; they are never uploaded.
+      If you choose Spotify, the website shows Spotify's player, which loads from Spotify and may use
+      your Spotify sign-in and cookies. If you connect Apple Music, you sign in with Apple, and Apple
+      gives your browser a token that lets the website play your Apple Music and list your
+      playlists. We don't receive or store your Spotify or Apple Music account details, listening
+      history, or playlists. Spotify's and Apple's own privacy policies apply to their players.
+    </p>
 
     <h2>2. AI-Generated Content</h2>
     <p>
@@ -166,9 +120,12 @@
     <p>We use the information we collect to:</p>
     <ul>
       <li>Create and maintain your account</li>
-      <li>Sync your yoga sequences and practice data across sessions</li>
+      <li>Sync your yoga sequences and practice data across your devices and the website</li>
+      <li>Show the content you share to the community</li>
+      <li>Provide, bill, and manage YogaGeek Premium</li>
       <li>Send password reset emails when requested</li>
-      <li>Verify your identity and protect against unauthorized access via Firebase App Check</li>
+      <li>Read pose names and cues aloud: the text (never your personal information) is sent to Google Cloud Text-to-Speech</li>
+      <li>Verify that requests come from YogaGeek and protect against unauthorized access via Firebase App Check</li>
     </ul>
     <p>We do <strong>not</strong> sell your personal information, use your data for advertising, or share it with third parties except as described in this policy.</p>
 
@@ -178,8 +135,10 @@
       Firebase uses industry-standard encryption in transit (TLS) and at rest.
       We use Firebase App Check to prevent unauthorized access to our backend services.
     </p>
-    <p>While we take reasonable measures to protect your information, no system is completely secure.
-      We encourage you to use a strong, unique password for your account.</p>
+    <p>
+      While we take reasonable measures to protect your information, no system is completely secure.
+      We encourage you to use a strong, unique password for your account.
+    </p>
 
     <h2>5. Third-Party Services</h2>
     <table>
@@ -187,37 +146,34 @@
         <tr><th>Service</th><th>Purpose</th><th>Privacy Policy</th></tr>
       </thead>
       <tbody>
-        <tr>
-          <td>Google Firebase</td>
-          <td>Account management &amp; data storage</td>
-          <td><a href="https://firebase.google.com/support/privacy" target="_blank">firebase.google.com/support/privacy</a></td>
-        </tr>
-        <tr>
-          <td>Google Sign-In</td>
-          <td>Optional sign-in method</td>
-          <td><a href="https://policies.google.com/privacy" target="_blank">policies.google.com/privacy</a></td>
-        </tr>
-        <tr>
-          <td>Sign in with Apple</td>
-          <td>Optional sign-in method</td>
-          <td><a href="https://www.apple.com/legal/privacy/" target="_blank">apple.com/legal/privacy</a></td>
-        </tr>
+        <tr><td>Google Firebase</td><td>Accounts, data storage, crash reports</td><td><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">firebase.google.com/support/privacy</a></td></tr>
+        <tr><td>Google reCAPTCHA</td><td>Protecting the website from abuse</td><td><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></td></tr>
+        <tr><td>Google Cloud Text-to-Speech</td><td>Reading pose names and cues aloud</td><td><a href="https://cloud.google.com/terms/cloud-privacy-notice" target="_blank" rel="noopener">cloud.google.com/terms/cloud-privacy-notice</a></td></tr>
+        <tr><td>Spotify</td><td>Optional music player during practice on the website</td><td><a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noopener">spotify.com/legal/privacy-policy</a></td></tr>
+        <tr><td>Apple Music</td><td>Optional music during practice on the website</td><td><a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></td></tr>
+        <tr><td>Stripe</td><td>Subscription payments on the website</td><td><a href="https://stripe.com/privacy" target="_blank" rel="noopener">stripe.com/privacy</a></td></tr>
+        <tr><td>Apple App Store</td><td>Subscription payments in the iPhone app</td><td><a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></td></tr>
+        <tr><td>Google Sign-In</td><td>Optional sign-in method</td><td><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></td></tr>
+        <tr><td>Sign in with Apple</td><td>Optional sign-in method</td><td><a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">apple.com/legal/privacy</a></td></tr>
       </tbody>
     </table>
 
     <h2>6. Data Retention</h2>
     <p>
       We retain your account and practice data for as long as your account is active.
-      If you delete your account, your personal information and associated yoga data
-      will be deleted from our systems within 30 days.
+      You can delete your account from your Profile on the website or in the iPhone app. Deleting your
+      account removes your profile, sequences, and everything you've shared, posted, or commented in the
+      community, cancels a subscription you started on the website, and deletes your customer record at
+      Stripe. Remaining copies are removed from our systems within 30 days. Stripe and Apple may keep
+      records of past transactions as required by law.
     </p>
 
     <h2>7. Your Rights</h2>
     <p>You have the right to:</p>
     <ul>
       <li><strong>Access</strong> — request a copy of the personal data we hold about you</li>
-      <li><strong>Correction</strong> — update your display name or email address in the app</li>
-      <li><strong>Deletion</strong> — request deletion of your account and all associated data</li>
+      <li><strong>Correction</strong> — update your display name and profile in the app</li>
+      <li><strong>Deletion</strong> — delete your account and all associated data in the app, or ask us to</li>
       <li><strong>Portability</strong> — request your yoga sequence data in a readable format</li>
     </ul>
     <p>To exercise any of these rights, contact us at <a href="mailto:support@yogatechie.com">support@yogatechie.com</a>.</p>
@@ -232,26 +188,32 @@
     <h2>9. Changes to This Policy</h2>
     <p>
       We may update this Privacy Policy from time to time. When we do, we will update
-      the effective date at the top of this page. Continued use of the app after changes
+      the date at the top of this page. Continued use of YogaGeek after changes
       constitutes acceptance of the revised policy.
     </p>
 
     <h2>10. Contact Us</h2>
-    <p>
-      If you have questions or concerns about this Privacy Policy, please contact us:<br><br>
-      <strong>YogaGeek LLC</strong><br>
-      <strong>Email:</strong> <a href="mailto:support@yogatechie.com">support@yogatechie.com</a><br>
-      <strong>Website:</strong> <a href="https://www.yogatechie.com">www.yogatechie.com</a>
-    </p>
+    <div class="contact">
+      <p>If you have questions or concerns about this Privacy Policy, please contact us:</p>
+      <p>
+        <strong>YogaGeek LLC</strong><br />
+        <strong>Email:</strong> <a href="mailto:support@yogatechie.com">support@yogatechie.com</a><br />
+        <strong>Website:</strong> <a href="https://www.yogatechie.com">www.yogatechie.com</a>
+      </p>
+    </div>
+  </main>
 
-    <p style="margin-top:32px; font-size:0.85rem; color:var(--muted);">
-      YogaGeek is developed and operated by YogaGeek LLC.
-    </p>
-  </div>
-
-  <footer>
-    <p><a href="/">Home</a> &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a> &nbsp;·&nbsp; <a href="mailto:support@yogatechie.com">support@yogatechie.com</a></p>
-    <p style="margin-top:8px">&copy; 2026 YogaGeek LLC. All rights reserved.</p>
+  <footer class="site-footer">
+    <div class="wrap">
+      <a class="brand" href="/"><img src="/images/icon-256.png" alt="" />YogaGeek</a>
+      <div class="footer-links">
+        <a href="/">Home</a>
+        <a href="/terms.html">Terms of Service</a>
+        <a href="/credits.html">Credits</a>
+        <a href="mailto:support@yogatechie.com">Support</a>
+      </div>
+      <p>&copy; 2026 YogaGeek LLC. All rights reserved.</p>
+    </div>
   </footer>
 
 </body>

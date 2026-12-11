@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { startCheckout } from "../data/api";
+import { useAuth } from "../data/auth";
+import { useData } from "../data/store";
+import { Icon, type IconName } from "../components/Icon";
+import { usePremium } from "../components/premium";
+import { Spinner, useToast } from "../components/ui";
+import { formatDate } from "../lib/format";
+
+const FEATURES: { icon: IconName; title: string; detail: string }[] = [
+  { icon: "sequences", title: "Build your own sequences", detail: "Design, organize and edit sequences for any class or practice — sections, durations, breath and your own cues." },
+  { icon: "play", title: "Guided practice", detail: "Practice with pose-by-pose or section timers, pose photos, and a calm voice reading names and cues." },
+  { icon: "community", title: "Community sequences", detail: "Open, practice, like and save the sequences other yogis share, and share your own." },
+  { icon: "music", title: "Music for your practice", detail: "Practice to YogaGeek's own calm music, or play your playlists from Spotify or Apple Music." },
+];
+
+export function PremiumPage() {
+  const [params] = useSearchParams();
+  const { billing } = useData();
+  const { isPremium, trialAvailable } = usePremium();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const here = useLocation();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const checkout = params.get("checkout");
+  const next = params.get("next");
+  const nextPath = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+  const [waitedTooLong, setWaitedTooLong] = useState(false);
+  const welcomed = useRef(false);
+
+  // Back from Stripe: Premium switches on as soon as Stripe tells the server, usually within seconds
+  useEffect(() => {
+    if (checkout !== "success" || isPremium) return;
+    const timer = setTimeout(() => setWaitedTooLong(true), 45_000);
+    return () => clearTimeout(timer);
+  }, [checkout, isPremium]);
+
+  useEffect(() => {
+    // Once, when Premium switches on after checkout
+    if (checkout === "success" && isPremium && !welcomed.current) {
+      welcomed.current = true;
+      toast.show("Welcome to YogaGeek Premium!", "success");
+      if (nextPath) navigate(nextPath, { replace: true });
+    }
+  }, [checkout, isPremium, nextPath, navigate, toast]);
+
+  async function subscribe() {
+    // Premium belongs to an account, so guests make one first and come back here
+    if (!user) return navigate(`/signup?next=${encodeURIComponent(here.pathname + here.search)}`);
+    setBusy(true);
+    try {
+      location.assign(await startCheckout(nextPath ?? undefined));
+    } catch (error) {
+      console.error("[YogaGeek] Starting checkout failed", error);
+      // The server refuses a second subscription; this page just hasn't heard about the first one yet
+      const alreadyPremium = (error as { code?: string })?.code === "functions/failed-precondition";
+      toast.show(alreadyPremium ? "You already have Premium. Reload the page if it isn't showing yet." : "Couldn't start checkout. Please try again in a moment.", alreadyPremium ? "success" : "error");
+      setBusy(false);
+    }
+  }
+
+  if (checkout === "success" && !isPremium) {
+    return (
+      <div className="page premium-page">
+        <div className="premium-status card">
+          {waitedTooLong ? (
+            <>
+              <h1>Almost there</h1>
+              <p>Your subscription went through, but it's taking longer than usual to switch on. It will appear here on its own — or refresh in a minute. If it doesn't, email <a href="mailto:support@yogatechie.com">support@yogatechie.com</a>.</p>
+            </>
+          ) : (
+            <>
+              <Spinner />
+              <h1>Setting up Premium…</h1>
+              <p className="muted">This only takes a moment.</p>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (isPremium) {
+    return (
+      <div className="page premium-page">
+        <div className="premium-status card">
+          <div className="premium-card-icon"><Icon name="check" size={26} /></div>
+          <h1>You're Premium</h1>
+          <p className="muted">
+            {billing.status === "trialing" && billing.trialEnd ? `Your free month runs until ${formatDate(billing.trialEnd)}.` : "Everything in YogaGeek is unlocked."}
+          </p>
+          <div className="hero-actions center">
+            <Link className="btn btn-primary btn-lg" to={nextPath ?? "/sequences"}>{nextPath ? "Continue" : "Go to My Sequences"}</Link>
+            <Link className="btn btn-ghost btn-lg" to="/profile">Manage subscription</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page premium-page">
+      {checkout === "cancel" && <div className="notice notice-info">Checkout was cancelled — you haven't been charged.</div>}
+      <section className="paywall">
+        <div className="paywall-copy">
+          <span className="chip chip-accent"><Icon name="sparkles" size={14} />YogaGeek Premium</span>
+          <h1>{trialAvailable ? <>Your first month is <em>free</em></> : <>Design, practice and <em>share</em></>}</h1>
+          <p className="paywall-lead">Exploring every pose and joining community discussions are always free. Premium unlocks everything else, from building and practicing your own flows to opening the ones other yogis share.</p>
+          <ul className="feature-list">
+            {FEATURES.map((f) => (
+              <li key={f.title}>
+                <span className="feature-icon"><Icon name={f.icon} /></span>
+                <span><strong>{f.title}</strong><span>{f.detail}</span></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <aside className="plan-card card">
+          <h2>Premium</h2>
+          <div className="price"><strong>$4.99</strong><span>/ month</span></div>
+          {trialAvailable && <p className="trial-line"><Icon name="check" size={16} />30 days free, then $4.99/month</p>}
+          <ul className="plan-points">
+            <li><Icon name="check" size={16} />Cancel anytime in a couple of clicks</li>
+            <li><Icon name="check" size={16} />Music from YogaGeek, Spotify or Apple Music</li>
+          </ul>
+          <button className="btn btn-primary btn-lg btn-block" onClick={subscribe} disabled={busy}>
+            {busy && <Spinner small />}{trialAvailable ? "Start your free month" : "Subscribe"}
+          </button>
+          <p className="fine-print">
+            {trialAvailable
+              ? "You won't be charged today. After 30 days, your subscription renews automatically at $4.99/month until you cancel. Cancel before the trial ends and you won't be charged."
+              : "Renews automatically at $4.99/month until you cancel."}
+            {!user && " First, you'll create a free YogaGeek account."}
+            {" "}Payments are handled securely by Stripe. By subscribing you agree to the <a href="/terms.html#subscriptions">Terms of Service</a> and <a href="/privacy.html">Privacy Policy</a>.
+          </p>
+        </aside>
+      </section>
+    </div>
+  );
+}

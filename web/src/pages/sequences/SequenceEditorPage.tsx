@@ -1,0 +1,274 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useBlocker, useLocation, useNavigate, useParams } from "react-router-dom";
+import { deleteSequence, saveSequence } from "../../data/api";
+import { useUser } from "../../data/auth";
+import { useData } from "../../data/store";
+import { Icon } from "../../components/Icon";
+import { DurationInput } from "../../components/editors";
+import { PremiumLocked, usePremium } from "../../components/premium";
+import { ConfirmDialog, EmptyState, Menu, PageLoading, Spinner, useToast } from "../../components/ui";
+import { formatDuration } from "../../lib/format";
+import { DEFAULT_GROUP, newSection, newSequence, sequenceDuration, sequencePoseCount, type PoseEntry, type Section, type Sequence } from "../../lib/models";
+import { copySection, duplicateSequence, templateFrom } from "../../lib/sequenceOps";
+import { PosePickerDialog } from "./PosePickerDialog";
+import { SectionEditor } from "./SectionEditor";
+import { ShareSequenceDialog } from "./ShareSequenceDialog";
+
+export function SequenceEditorPage() {
+  const { sequenceId } = useParams();
+  const location = useLocation();
+  const { sequences, sequencesLoaded } = useData();
+  const { isPremium, billingLoaded } = usePremium();
+
+  if (!billingLoaded || (sequenceId && !sequencesLoaded)) return <PageLoading />;
+  if (!isPremium) {
+    return <div className="page"><PremiumLocked title="Build your own sequences" message="Design, organize and practice your own sequences with YogaGeek Premium." /></div>;
+  }
+
+  if (!sequenceId) {
+    const draft = (location.state as { draft?: Sequence } | null)?.draft ?? newSequence();
+    return <SequenceEditor key={draft.id} initial={draft} isNew />;
+  }
+  const saved = sequences.find((s) => s.id === sequenceId);
+  if (!saved) {
+    return (
+      <div className="page">
+        <EmptyState icon="sequences" title="Sequence not found" actions={<Link className="btn btn-secondary" to="/sequences">My Sequences</Link>}>
+          It may have been deleted.
+        </EmptyState>
+      </div>
+    );
+  }
+  return <SequenceEditor key={saved.id} initial={saved} isNew={false} />;
+}
+
+function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNew: boolean }) {
+  const user = useUser();
+  const { groups, sequences } = useData();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [draft, setDraft] = useState(initial);
+  const [isNew, setIsNew] = useState(startsNew);
+  const [dirty, setDirty] = useState(startsNew);
+  const [saving, setSaving] = useState(false);
+  const [pickingFor, setPickingFor] = useState<Section | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [newGroup, setNewGroup] = useState<string | null>(null);
+  const savedVersion = useRef(initial);
+  /** Read by the leave-page guard, which must see a save before the next render does */
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+
+  // Changes saved elsewhere (another tab, or the iPhone) show up here while there's nothing unsaved
+  const live = sequences.find((s) => s.id === initial.id);
+  useEffect(() => {
+    if (live && !dirty && !isNew && live !== savedVersion.current) {
+      savedVersion.current = live;
+      setDraft(live);
+    }
+  }, [live, dirty, isNew]);
+
+  const change = useCallback((update: (s: Sequence) => Sequence) => {
+    setDraft((current) => update(current));
+    setDirty(true);
+  }, []);
+
+  const save = useCallback(async () => {
+    if (saving) return false;
+    setSaving(true);
+    const toSave = { ...draft, name: draft.name.trim() || "Untitled Sequence", updatedAt: new Date() };
+    try {
+      await saveSequence(user.uid, toSave, isNew);
+      setDraft(toSave);
+      setDirty(false);
+      dirtyRef.current = false;
+      if (isNew) {
+        setIsNew(false);
+        navigate(`/sequences/${toSave.id}`, { replace: true });
+      }
+      return true;
+    } catch {
+      toast.show("Couldn't save. Check your connection and try again.", "error");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }, [draft, isNew, navigate, saving, toast, user.uid]);
+
+  // ⌘S / Ctrl+S saves
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "s") {
+        event.preventDefault();
+        if (dirty) save();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dirty, save]);
+
+  // Leaving with unsaved changes asks first, in the app and when closing the tab
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirtyRef.current && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const updateSection = (section: Section) => change((s) => ({ ...s, sections: s.sections.map((x) => (x.id === section.id ? section : x)) }));
+  const moveSection = (index: number, direction: -1 | 1) => change((s) => {
+    const sections = [...s.sections];
+    const [moved] = sections.splice(index, 1);
+    sections.splice(index + direction, 0, moved);
+    return { ...s, sections };
+  });
+  const movePose = (entry: PoseEntry, fromId: string, toId: string) => change((s) => ({
+    ...s,
+    sections: s.sections.map((x) =>
+      x.id === fromId ? { ...x, poses: x.poses.filter((p) => p.id !== entry.id) }
+        : x.id === toId ? { ...x, poses: [...x.poses, entry] } : x),
+  }));
+
+  async function practice(sectionIndex?: number) {
+    if (dirty && !(await save())) return;
+    navigate(`/practice/${draft.id}${sectionIndex !== undefined ? `?section=${sectionIndex}` : ""}`);
+  }
+
+  const groupOptions = [...new Set([...groups, draft.group || DEFAULT_GROUP])].sort((a, b) => a.localeCompare(b));
+  const poseCount = sequencePoseCount(draft);
+  const duration = sequenceDuration(draft);
+
+  return (
+    <div className="page editor-page">
+      <div className="editor-topbar">
+        <Link className="back-link" to="/sequences"><Icon name="chevronLeft" size={18} />My Sequences</Link>
+        <div className="editor-status muted">
+          {saving ? <><Spinner small />Saving…</> : dirty ? "Unsaved changes" : isNew ? "" : "All changes saved"}
+        </div>
+        <div className="editor-actions">
+          <button className="btn btn-secondary" onClick={() => practice()} disabled={!poseCount}><Icon name="play" size={16} />Practice</button>
+          {!isNew && <button className="btn btn-secondary" onClick={() => (dirty ? toast.show("Save your changes before sharing.") : setSharing(true))}><Icon name="share" size={16} />Share</button>}
+          <button className="btn btn-primary" onClick={save} disabled={saving || !dirty}>{isNew ? "Create Sequence" : "Save"}</button>
+          {!isNew && (
+            <Menu items={[
+              { label: "Duplicate", icon: "copy", onSelect: () => saveSequence(user.uid, duplicateSequence(draft), true).then(() => toast.show("Sequence duplicated", "success")) },
+              ...(draft.isTemplate ? [] : [{ label: "Save as Template", icon: "template" as const, onSelect: () => saveSequence(user.uid, templateFrom(draft), true).then(() => toast.show("Saved as a template", "success")) }]),
+              "divider",
+              { label: "Delete sequence", icon: "trash", destructive: true, onSelect: () => setConfirmDelete(true) },
+            ]} />
+          )}
+        </div>
+      </div>
+
+      <section className="editor-details card">
+        <input
+          className="sequence-name-input"
+          value={draft.name}
+          onChange={(e) => change((s) => ({ ...s, name: e.target.value }))}
+          placeholder={draft.isTemplate ? "Template name" : "Sequence name"}
+          aria-label="Sequence name"
+          autoFocus={isNew && !draft.name}
+        />
+        <textarea
+          className="sequence-description-input"
+          rows={2}
+          value={draft.description}
+          onChange={(e) => change((s) => ({ ...s, description: e.target.value }))}
+          placeholder="Description (optional)"
+          aria-label="Description"
+        />
+        <div className="editor-meta">
+          <label className="field inline">
+            <span><Icon name="folder" size={15} /> Group</span>
+            {newGroup !== null ? (
+              <span className="inline-new-group">
+                <input autoFocus value={newGroup} onChange={(e) => setNewGroup(e.target.value)} placeholder="New group name" onKeyDown={(e) => {
+                  if (e.key === "Enter" && newGroup.trim()) { change((s) => ({ ...s, group: newGroup.trim() })); setNewGroup(null); }
+                  if (e.key === "Escape") setNewGroup(null);
+                }} />
+                <button className="btn btn-sm btn-primary" disabled={!newGroup.trim()} onClick={() => { change((s) => ({ ...s, group: newGroup.trim() })); setNewGroup(null); }}>Set</button>
+              </span>
+            ) : (
+              <select className="select" value={draft.group || DEFAULT_GROUP} onChange={(e) => (e.target.value === "__new" ? setNewGroup("") : change((s) => ({ ...s, group: e.target.value })))}>
+                {groupOptions.map((g) => <option key={g} value={g}>{g}</option>)}
+                <option value="__new">New group…</option>
+              </select>
+            )}
+          </label>
+          <div className="field inline">
+            <span><Icon name="clock" size={15} /> Target length</span>
+            <DurationInput label="Target length" value={draft.targetDuration || undefined} onChange={(seconds) => change((s) => ({ ...s, targetDuration: seconds ?? 0 }))} />
+          </div>
+          <label className="toggle">
+            <input type="checkbox" checked={draft.isTemplate} onChange={(e) => change((s) => ({ ...s, isTemplate: e.target.checked }))} />
+            <span>Template</span>
+          </label>
+        </div>
+        <div className="editor-summary">
+          <span><strong>{draft.sections.length}</strong> {draft.sections.length === 1 ? "section" : "sections"}</span>
+          <span><strong>{poseCount}</strong> {poseCount === 1 ? "pose" : "poses"}</span>
+          <span><strong>{duration > 0 ? formatDuration(duration) : "—"}</strong> total</span>
+        </div>
+      </section>
+
+      <div className="section-list">
+        {draft.sections.map((section, index) => (
+          <SectionEditor
+            key={section.id}
+            section={section}
+            index={index}
+            sectionCount={draft.sections.length}
+            otherSections={draft.sections.filter((s) => s.id !== section.id).map(({ id, name }) => ({ id, name }))}
+            onChange={updateSection}
+            onMove={(direction) => moveSection(index, direction)}
+            onDuplicate={() => change((s) => ({ ...s, sections: [...s.sections.slice(0, index + 1), copySection(section), ...s.sections.slice(index + 1)] }))}
+            onDelete={() => change((s) => ({ ...s, sections: s.sections.filter((x) => x.id !== section.id) }))}
+            onAddPoses={() => setPickingFor(section)}
+            onMovePose={(entry, toId) => movePose(entry, section.id, toId)}
+            onPractice={() => practice(index)}
+          />
+        ))}
+      </div>
+
+      <button className="add-tile" onClick={() => change((s) => ({ ...s, sections: [...s.sections, newSection(s.sections.length ? "New Section" : "Warm Up")] }))}>
+        <Icon name="plus" />Add Section
+      </button>
+
+      {pickingFor && (
+        <PosePickerDialog
+          sectionName={pickingFor.name || "section"}
+          onClose={() => setPickingFor(null)}
+          onAdd={(entries) => change((s) => ({ ...s, sections: s.sections.map((x) => (x.id === pickingFor.id ? { ...x, poses: [...x.poses, ...entries] } : x)) }))}
+        />
+      )}
+      {sharing && <ShareSequenceDialog sequence={draft} onClose={() => setSharing(false)} />}
+      {confirmDelete && (
+        <ConfirmDialog
+          title={`Delete “${draft.name || "this sequence"}”?`}
+          message="This permanently deletes the sequence. Copies you shared to the community stay there."
+          confirmLabel="Delete"
+          destructive
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={async () => {
+            setDirty(false);
+            dirtyRef.current = false;
+            await deleteSequence(draft.id).catch(() => toast.show("Couldn't delete the sequence.", "error"));
+            navigate("/sequences", { replace: true });
+          }}
+        />
+      )}
+      {blocker.state === "blocked" && (
+        <ConfirmDialog
+          title="Leave without saving?"
+          message="Your changes to this sequence haven't been saved."
+          confirmLabel="Leave"
+          destructive
+          onCancel={() => blocker.reset()}
+          onConfirm={() => blocker.proceed()}
+        />
+      )}
+    </div>
+  );
+}

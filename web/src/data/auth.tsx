@@ -1,0 +1,120 @@
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createUserWithEmailAndPassword, GoogleAuthProvider, onAuthStateChanged, sendPasswordResetEmail,
+  signInWithEmailAndPassword, signInWithPopup, signOut as firebaseSignOut, updateProfile, type User,
+} from "firebase/auth";
+import { httpsCallable } from "firebase/functions";
+import { auth, functions } from "../firebase";
+
+interface AuthState {
+  user: User | null;
+  /** True until Firebase says whether someone is signed in */
+  loading: boolean;
+  /** The account's name; kept here because the user object doesn't announce changes to it */
+  displayName: string;
+  signIn(email: string, password: string): Promise<void>;
+  signUp(email: string, password: string, displayName: string): Promise<void>;
+  signInWithGoogle(): Promise<void>;
+  sendPasswordReset(email: string): Promise<void>;
+  setDisplayName(name: string): Promise<void>;
+  signOut(): Promise<void>;
+  deleteAccount(): Promise<void>;
+}
+
+const AuthContext = createContext<AuthState | null>(null);
+
+/** Friendly messages for Firebase's error codes, the same ones the app shows */
+export function authErrorMessage(error: unknown): string {
+  const code = (error as { code?: string })?.code ?? "";
+  switch (code) {
+    case "auth/invalid-email": return "Please enter a valid email address.";
+    case "auth/weak-password": return "Password must be at least 6 characters.";
+    case "auth/email-already-in-use": return "This email is already registered. Please sign in instead.";
+    case "auth/wrong-password":
+    case "auth/invalid-credential":
+    case "auth/invalid-login-credentials": return "Incorrect email or password. Please try again.";
+    case "auth/user-not-found": return "No account found with this email. Please sign up.";
+    case "auth/network-request-failed": return "Network error. Please check your connection.";
+    case "auth/too-many-requests": return "Too many attempts. Please wait a moment and try again.";
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request": return "";
+    case "auth/popup-blocked": return "Your browser blocked the sign-in window. Please allow pop-ups for yogatechie.com.";
+    case "auth/unauthorized-domain": return "Signing in isn't enabled for this website yet.";
+    default: return (error as Error)?.message ?? "Something went wrong. Please try again.";
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [displayName, setDisplayNameState] = useState("");
+  /** Sign up opens the app itself, once the new account has its name */
+  const creatingAccount = useRef(false);
+
+  useEffect(
+    () =>
+      onAuthStateChanged(auth, (next) => {
+        if (creatingAccount.current) return;
+        setUser(next);
+        setDisplayNameState(next?.displayName ?? "");
+        setLoading(false);
+      }),
+    [],
+  );
+
+  const value: AuthState = {
+    user,
+    loading,
+    displayName,
+    async signIn(email, password) {
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+    },
+    async signUp(email, password, name) {
+      creatingAccount.current = true;
+      try {
+        const { user: created } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        // The account is already created, so it opens even if saving the name fails
+        if (name.trim()) await updateProfile(created, { displayName: name.trim() }).catch(() => {});
+        setUser(created);
+        setDisplayNameState(created.displayName ?? "");
+        setLoading(false);
+      } finally {
+        creatingAccount.current = false;
+      }
+    },
+    async signInWithGoogle() {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    },
+    async sendPasswordReset(email) {
+      await sendPasswordResetEmail(auth, email.trim());
+    },
+    async setDisplayName(name) {
+      if (!auth.currentUser) return;
+      await updateProfile(auth.currentUser, { displayName: name });
+      setDisplayNameState(name);
+    },
+    async signOut() {
+      await firebaseSignOut(auth);
+    },
+    async deleteAccount() {
+      // The function deletes everything the account saved, cancels a web subscription, then the sign-in
+      await httpsCallable(functions, "deleteAccount", { timeout: 120_000 })({});
+      await firebaseSignOut(auth);
+    },
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthState {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth needs an AuthProvider");
+  return context;
+}
+
+/** The signed-in user, for screens that are only shown while signed in */
+export function useUser(): User {
+  const { user } = useAuth();
+  if (!user) throw new Error("useUser needs a signed-in user");
+  return user;
+}

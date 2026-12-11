@@ -1,0 +1,6 @@
+web/node_modules/
+web/.env.local
+web/tsconfig.tsbuildinfo
+.DS_Store
+# The homepage from before the app became the front page, kept on this Mac only
+homepage-before-app.html
