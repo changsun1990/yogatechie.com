@@ -901,28 +901,14 @@ a.dropdown-option { color: inherit; text-decoration: none; }
 .ai-note svg { color: var(--terra); flex: none; }
 .ai-note a { color: inherit; }
 .ai-note a:hover { color: var(--ink); text-decoration: underline; }
-.lp-ai-pill {
-  display: inline-flex; align-items: center; gap: 12px; padding: 8px 24px 8px 8px; border-radius: 999px;
-  font: inherit; font-size: 1.12rem; color: var(--ink); cursor: pointer; text-align: left;
-  border: 2px solid transparent; transition: transform 0.2s, box-shadow 0.2s;
-  /* A border of green and terracotta that slowly drifts around the pill */
-  background:
-    linear-gradient(var(--card), var(--card)) padding-box,
-    linear-gradient(120deg, var(--green), var(--terra), var(--green)) border-box;
-  background-size: 100% 100%, 200% 100%;
-  animation: lp-ai-drift 6s linear infinite;
-  box-shadow: 0 12px 32px -14px color-mix(in srgb, var(--terra) 70%, transparent), 0 8px 24px -14px color-mix(in srgb, var(--green) 80%, transparent);
-}
-.lp-ai-pill:hover { transform: translateY(-2px); box-shadow: 0 16px 40px -14px color-mix(in srgb, var(--terra) 80%, transparent), 0 10px 28px -12px color-mix(in srgb, var(--green) 90%, transparent); }
-@keyframes lp-ai-drift { to { background-position: 0 0, 200% 0; } }
+.lp-ai-pill { padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 1.15rem; color: var(--ink); cursor: pointer; }
+.lp-ai-pill:hover em { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .lp-ai-pill strong {
   font-weight: 800; letter-spacing: -0.01em; color: transparent; -webkit-background-clip: text; background-clip: text;
   background-image: linear-gradient(120deg, var(--green-dk), color-mix(in srgb, var(--terra) 75%, var(--ink)));
 }
 .lp-ai-pill em { font-family: var(--font-accent); font-style: italic; font-weight: 500; }
-.lp-ai-spark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; flex: none; color: #fff; background: linear-gradient(135deg, var(--green), var(--terra)); box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--terra) 70%, transparent); }
-@media (prefers-reduced-motion: reduce) { .lp-ai-pill { animation: none; } }
-@media (max-width: 520px) { .lp-ai-pill { font-size: 0.95rem; padding-right: 18px; } .lp-ai-spark { width: 30px; height: 30px; } }
+@media (max-width: 520px) { .lp-ai-pill { font-size: 0.98rem; } }
 .sidebar-iphone { margin-top: 8px; white-space: nowrap; gap: 10px; padding-right: 6px; }
 .sidebar-iphone svg { flex: none; }
 .sidebar-iphone .soon-badge { margin-left: auto; padding: 2px 7px; font-size: 0.66rem; }

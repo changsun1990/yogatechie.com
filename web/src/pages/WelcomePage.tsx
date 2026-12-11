@@ -50,7 +50,7 @@ const FAQ: { question: string; answer: ReactNode; id?: string }[] = [
 
 /** Home for people who haven't signed in: what YogaGeek does, shown rather than told, with the pose library to try */
 export function WelcomePage() {
-  const { poses } = useData();
+  const { poses, posesById } = useData();
   const links = useAccountLinks("/");
   const count = poses.length ? `${poses.length}` : "370+";
 
@@ -74,7 +74,7 @@ export function WelcomePage() {
     return picked.map((p) => ({ key: p.id, to: `/poses/${encodeURIComponent(p.id)}`, image: p.imageURL, name: p.nameEnglish, sanskrit: p.nameSanskrit }));
   }, [poses, starters]);
 
-  const showcase = starters.find((p) => /warrior/i.test(p.nameEnglish)) ?? starters[0];
+  const showcase = posesById.get("dancers-pose");
 
   // The address holds the page's route, so the slogan opens its FAQ answer itself rather than linking to it
   const showAI = () => {
@@ -88,7 +88,6 @@ export function WelcomePage() {
     <div className="landing">
       <section className="lp-hero">
         <button type="button" className="lp-ai-pill" onClick={showAI}>
-          <span className="lp-ai-spark"><Icon name="sparkles" size={17} /></span>
           <span><strong>Made with AI</strong><em>, Crafted with Care, Perfected by People</em></span>
         </button>
         <h1>Design your perfect <em>yoga flow</em></h1>
@@ -236,24 +235,28 @@ function PoseMarquee({ items }: { items: MarqueeItem[] }) {
 
 /** A real pose from the library, like its page, with pronunciation to try */
 function PoseShowcase({ pose }: { pose?: Pose }) {
-  const name = pose?.nameEnglish ?? "Warrior II";
-  const sanskrit = pose?.nameSanskrit ?? "Virabhadrasana II";
-  const cues = pose?.sampleCues.length ? pose.sampleCues.slice(0, 3) : ["Stack the front knee over the ankle", "Reach long through both arms", "Soften the shoulders away from the ears"];
+  const name = pose?.nameEnglish ?? "Dancer's Pose";
+  const sanskrit = pose?.nameSanskrit ?? "Natarajasana";
+  const cues = pose?.sampleCues.length ? pose.sampleCues.slice(0, 3) : [
+    "Root down through your standing foot, lifting through the crown of your head.",
+    "Reach back with one hand to grasp the inner arch of your foot or ankle.",
+    "Kick your lifted foot into your hand, simultaneously reaching your opposite arm forward.",
+  ];
   return (
     <div className="lp-visual lp-showcase card">
-      <img src={pose?.imageURL || picture("warrior-ii.jpg")} alt={name} loading="lazy" />
+      <img src={pose?.imageURL || picture("dancers-pose.jpg")} alt={name} loading="lazy" />
       <div className="lp-showcase-body">
         <strong>{name}</strong>
         <div className="sanskrit-row">
           <span className="sanskrit-name">{sanskrit}</span>
-          {/* Until the library loads, the sample plays Warrior II's own recording rather than the browser's voice */}
-          <button className="listen-btn" onClick={() => playPronunciation(pose ? pose.pronunciationAudioURL : picture("warrior-ii-sanskrit.mp3"), pose?.pronunciation || sanskrit)}>
+          {/* Until the library loads, the sample plays the pose's own recording rather than the browser's voice */}
+          <button className="listen-btn" onClick={() => playPronunciation(pose ? pose.pronunciationAudioURL : picture("dancers-pose-sanskrit.mp3"), pose?.pronunciation || sanskrit)}>
             <Icon name="volume" size={16} />Listen
           </button>
         </div>
         <div className="tag-row">
-          <DifficultyBadge difficulty={pose?.difficulty || "Beginner"} />
-          {(pose?.categories ?? ["Standing"]).slice(0, 2).map((c) => <span key={c} className="chip">{c}</span>)}
+          <DifficultyBadge difficulty={pose?.difficulty || "Intermediate"} />
+          {(pose?.categories ?? []).slice(0, 2).map((c) => <span key={c} className="chip">{c}</span>)}
         </div>
         <ul className="cue-list">{cues.map((cue) => <li key={cue}>{cue}</li>)}</ul>
       </div>
