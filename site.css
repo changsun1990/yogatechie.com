@@ -19,25 +19,6 @@
   --font-accent: "Fraunces", "Iowan Old Style", Georgia, serif;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --green: #86b393;
-    --green-dk: #9fc6aa;
-    --green-deep: #b6d8bf;
-    --green-tint: rgba(123, 166, 136, 0.16);
-    --terra: #d49478;
-    --terra-tint: rgba(196, 131, 106, 0.16);
-    --cream: #1c1c1e;
-    --sand: #26241f;
-    --card: #2a2a2d;
-    --ink: #f1efea;
-    --muted: #a5aca8;
-    --border: rgba(255, 255, 255, 0.09);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.3);
-    --shadow-lg: 0 30px 70px -20px rgba(0, 0, 0, 0.7);
-    color-scheme: dark;
-  }
-}
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
@@ -57,7 +38,6 @@ em { font-family: var(--font-accent); font-weight: 500; color: var(--green-dk); 
 .btn:active { transform: scale(0.98); }
 .btn-primary { background: var(--green); color: #fff; box-shadow: 0 10px 24px -10px color-mix(in srgb, var(--green) 80%, transparent); }
 .btn-primary:hover { background: var(--green-dk); }
-@media (prefers-color-scheme: dark) { .btn-primary { color: #16261c; } .btn-primary:hover { background: #a9d1b4; } }
 .btn-outline { background: var(--card); color: var(--ink); border-color: var(--border); }
 .btn-outline:hover { border-color: var(--green); }
 .btn-small { min-height: 40px; padding: 0 18px; font-size: 0.9rem; }
@@ -212,7 +192,6 @@ em { font-family: var(--font-accent); font-weight: 500; color: var(--green-dk); 
 .closing h2 em { color: #f6e3d9; }
 .closing p { opacity: 0.88; font-size: 1.1rem; margin: 14px auto 30px; max-width: 520px; }
 .closing .btn-primary { background: #fff; color: var(--green-deep); box-shadow: none; }
-@media (prefers-color-scheme: dark) { .closing .btn-primary { color: #2c3e35; } }
 .closing .btn-primary:hover { background: #f3f0ea; }
 
 /* ── Footer ── */
