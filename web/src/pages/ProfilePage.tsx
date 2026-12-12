@@ -52,6 +52,7 @@ export function ProfilePage() {
 
   const subscriptionLine = (() => {
     if (!isPremium) return "Build sequences, practice them, and open community sequences.";
+    if (billing.beta) return "Free beta access. Thank you for testing YogaGeek!";
     if (billing.status === "trialing" && billing.trialEnd) return `Free month ends ${formatDate(billing.trialEnd)}${billing.cancelAtPeriodEnd ? " — won't renew" : ", then $4.99/month"}`;
     if (billing.cancelAtPeriodEnd && billing.currentPeriodEnd) return `Ends ${formatDate(billing.currentPeriodEnd)} — won't renew`;
     if (billing.status === "past_due") return "Payment didn't go through. Update your card to keep Premium.";
@@ -102,7 +103,7 @@ export function ProfilePage() {
           <h2>YogaGeek Premium</h2>
           <p>{subscriptionLine}</p>
         </div>
-        {isPremium ? (
+        {billing.beta ? null : isPremium ? (
           <button className="btn btn-secondary" onClick={manageSubscription} disabled={openingPortal}>{openingPortal && <Spinner small />}Manage</button>
         ) : (
           <Link className="btn btn-primary" to="/premium">{trialAvailable ? "Try free for a month" : "Subscribe"}</Link>
@@ -160,7 +161,7 @@ export function ProfilePage() {
           message={
             <>
               <p>This permanently deletes your account, your profile and sequences, and everything you've shared, posted or commented in the community. This can't be undone.</p>
-              {isPremium && <p>A Premium subscription you started on this website is cancelled with it.</p>}
+              {isPremium && !billing.beta && <p>A Premium subscription you started on this website is cancelled with it.</p>}
             </>
           }
         />

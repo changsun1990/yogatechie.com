@@ -134,6 +134,11 @@ export async function startCheckout(next?: string): Promise<string> {
   return data.url;
 }
 
+/** Turns on free Premium with a beta tester's code; Premium then arrives through the billing listener */
+export async function redeemBetaCode(code: string) {
+  await httpsCallable<{ code: string }, { beta: boolean }>(functions, "redeemBetaCode")({ code });
+}
+
 /** Stripe's page for changing the card, seeing invoices or cancelling */
 export async function openBillingPortal(): Promise<string> {
   const { data } = await httpsCallable<{ returnUrl: string }, { url: string }>(functions, "createBillingPortalSession")({

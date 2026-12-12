@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { startCheckout } from "../data/api";
+import { redeemBetaCode, startCheckout } from "../data/api";
 import { useAuth } from "../data/auth";
 import { useData } from "../data/store";
 import { Icon, type IconName } from "../components/Icon";
@@ -27,6 +27,8 @@ export function PremiumPage() {
   const checkout = params.get("checkout");
   const next = params.get("next");
   const nextPath = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+  // Beta testers get a link with their code in it
+  const betaCode = params.get("code") ?? "";
   const [waitedTooLong, setWaitedTooLong] = useState(false);
   const welcomed = useRef(false);
 
@@ -87,14 +89,17 @@ export function PremiumPage() {
       <div className="page premium-page">
         <div className="premium-status card">
           <div className="premium-card-icon"><Icon name="check" size={26} /></div>
-          <h1>You're Premium</h1>
+          <h1>{billing.beta ? "You're a beta tester" : "You're Premium"}</h1>
           <p className="muted">
-            {billing.status === "trialing" && billing.trialEnd ? `Your free month runs until ${formatDate(billing.trialEnd)}.` : "Everything in YogaGeek is unlocked."}
+            {billing.beta ? "Premium is free for you while you help test YogaGeek. Thank you!"
+              : billing.status === "trialing" && billing.trialEnd ? `Your free month runs until ${formatDate(billing.trialEnd)}.` : "Everything in YogaGeek is unlocked."}
           </p>
           <div className="hero-actions center">
             <Link className="btn btn-primary btn-lg" to={nextPath ?? "/sequences"}>{nextPath ? "Continue" : "Go to My Sequences"}</Link>
-            <Link className="btn btn-ghost btn-lg" to="/profile">Manage subscription</Link>
+            {!billing.beta && <Link className="btn btn-ghost btn-lg" to="/profile">Manage subscription</Link>}
           </div>
+          {/* A subscriber who's been given a beta code can still use it */}
+          {betaCode && !billing.beta && <BetaCodeForm initialCode={betaCode} />}
         </div>
       </div>
     );
@@ -135,8 +140,59 @@ export function PremiumPage() {
             {!user && " First, you'll create a free YogaGeek account."}
             {" "}Payments are handled securely by Stripe. By subscribing you agree to the <a href="/terms.html#subscriptions">Terms of Service</a> and <a href="/privacy.html">Privacy Policy</a>.
           </p>
+          <BetaCodeForm initialCode={betaCode} />
         </aside>
       </section>
     </div>
+  );
+}
+
+/** For beta testers: their single-use code turns on Premium free. A link with the code opens this filled in */
+function BetaCodeForm({ initialCode }: { initialCode: string }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const here = useLocation();
+  const toast = useToast();
+  const [open, setOpen] = useState(Boolean(initialCode));
+  const [code, setCode] = useState(initialCode);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function redeem(event: FormEvent) {
+    event.preventDefault();
+    const entered = code.trim();
+    // Beta access belongs to an account, so guests make one first and come back with the code filled in
+    if (!user) return navigate(`/signup?next=${encodeURIComponent(`${here.pathname}?code=${encodeURIComponent(entered)}`)}`);
+    setBusy(true);
+    setError("");
+    try {
+      await redeemBetaCode(entered);
+      toast.show("Beta access is on. Thank you for testing YogaGeek!", "success");
+    } catch (failure) {
+      console.error("[YogaGeek] Redeeming a beta code failed", failure);
+      // The server explains a wrong or used code itself
+      const { code: reason, message } = failure as { code?: string; message?: string };
+      const explained = ["functions/not-found", "functions/already-exists", "functions/invalid-argument"].includes(reason ?? "");
+      setError(explained && message ? message : "Couldn't use the code. Please try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) return <button className="link-small beta-toggle" onClick={() => setOpen(true)}>Have a beta code?</button>;
+  return (
+    <form className="beta-form" onSubmit={redeem}>
+      <div className="field">
+        <label className="field-label" htmlFor="beta-code">Beta code</label>
+        <div className="beta-row">
+          <input
+            id="beta-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="BETA-XXXX-XXXX"
+            autoCapitalize="characters" autoComplete="off" spellCheck={false} autoFocus={!initialCode}
+          />
+          <button className="btn btn-secondary" type="submit" disabled={busy || !code.trim()}>{busy && <Spinner small />}Redeem</button>
+        </div>
+      </div>
+      {error && <p className="field-hint error">{error}</p>}
+    </form>
   );
 }

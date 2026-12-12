@@ -404,9 +404,11 @@ export function initialProfileData(displayName: string): DocumentData {
 
 // MARK: - Subscription
 
-/** Written only by the server (the Stripe webhook); the user can read their own */
+/** Written only by the server (the Stripe webhook, or a redeemed beta code); the user can read their own */
 export interface Billing {
   premium: boolean;
+  /** A beta tester, with Premium free through a beta code */
+  beta: boolean;
   status: string;
   trialUsed: boolean;
   cancelAtPeriodEnd: boolean;
@@ -417,6 +419,7 @@ export interface Billing {
 export function parseBilling(data: DocumentData | undefined): Billing {
   return {
     premium: data?.premium === true,
+    beta: data?.beta === true,
     status: asString(data?.status, "none"),
     trialUsed: data?.trialUsed === true,
     cancelAtPeriodEnd: data?.cancelAtPeriodEnd === true,

@@ -651,6 +651,13 @@ em { font-family: var(--font-accent); }
 .plan-points li { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 0.94rem; }
 .plan-points svg { color: var(--green); flex: none; }
 .plan-card .fine-print { margin-top: 14px; }
+.beta-toggle { margin-top: 14px; }
+.beta-form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); text-align: left; width: 100%; }
+.premium-status .beta-form { max-width: 360px; }
+.beta-form .field { margin-bottom: 0; }
+.beta-form .field-hint { margin: 8px 0 0; }
+.beta-row { display: flex; gap: 8px; }
+.beta-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 0.04em; }
 .premium-status { max-width: 520px; margin: 40px auto; padding: 40px 30px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .premium-status h1 { font-size: 1.8rem; font-weight: 800; }
 
