@@ -18,10 +18,10 @@ export function PracticePage({ shared = false }: { shared?: boolean }) {
   const { sequenceId = "" } = useParams();
   const [params] = useSearchParams();
   const { sequences, sharedSequences, sequencesLoaded, posesLoaded, posesById } = useData();
-  const { isPremium, billingLoaded } = usePremium();
+  const { isPremium, billingLoaded, canOpenShared } = usePremium();
 
   if (!billingLoaded || !posesLoaded || (!shared && !sequencesLoaded)) return <PageLoading />;
-  if (!isPremium) return <div className="page"><PremiumLocked title="Practice with guided timers" message="Practice your sequences and the community's with YogaGeek Premium." /></div>;
+  if (!(shared ? canOpenShared(sequenceId) : isPremium)) return <div className="page"><PremiumLocked title="Practice with guided timers" message="Practice your sequences and the community's with YogaGeek Premium." /></div>;
 
   const sequence = shared ? sharedSequences.find((s) => s.id === sequenceId)?.sequence : sequences.find((s) => s.id === sequenceId);
   if (!sequence || !sequence.sections.some((s) => s.poses.length)) {

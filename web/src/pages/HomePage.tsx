@@ -13,7 +13,7 @@ import type { Pose } from "../lib/models";
 export function HomePage() {
   const { displayName } = useAuth();
   const { sequences, sharedSequences, posts, posesById, profile } = useData();
-  const { isPremium, trialAvailable, requirePremium } = usePremium();
+  const { isPremium, trialAvailable, requirePremium, canOpenShared, openShared } = usePremium();
   const reactions = useReactions();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
@@ -98,8 +98,8 @@ export function HomePage() {
               <SharedSequenceCard
                 key={shared.id}
                 shared={shared}
-                locked={!isPremium}
-                onOpen={() => requirePremium(() => navigate(`/community/sequences/${shared.id}`), `/community/sequences/${shared.id}`)}
+                locked={!canOpenShared(shared.id)}
+                onOpen={() => openShared(shared.id)}
                 liked={reactions.liked(shared.id)}
                 saved={reactions.saved(shared.id)}
                 onLike={() => requirePremium(() => reactions.toggleLike(shared.id))}

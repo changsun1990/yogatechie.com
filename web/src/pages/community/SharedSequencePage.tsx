@@ -18,7 +18,7 @@ export function SharedSequencePage() {
   const user = useUser();
   const { displayName: myName } = useAuth();
   const { sharedSequences, posesById, groups, profile } = useData();
-  const { isPremium, billingLoaded } = usePremium();
+  const { isPremium, billingLoaded, requirePremium, canOpenShared } = usePremium();
   const reactions = useReactions();
   const toast = useToast();
   const navigate = useNavigate();
@@ -29,7 +29,7 @@ export function SharedSequencePage() {
   useEffect(() => (isPremium && sharedId ? listenToComments(sharedId, setComments) : undefined), [isPremium, sharedId]);
 
   if (!billingLoaded) return <PageLoading />;
-  if (!isPremium) return <div className="page"><PremiumLocked title="Community sequences" message="Open, practice and save the sequences other yogis share with YogaGeek Premium." /></div>;
+  if (!canOpenShared(sharedId)) return <div className="page"><PremiumLocked title="Community sequences" message="Open, practice and save the sequences other yogis share with YogaGeek Premium." /></div>;
   if (!shared) {
     return (
       <div className="page">
@@ -58,12 +58,12 @@ export function SharedSequencePage() {
           <button className="btn btn-primary btn-lg" onClick={() => navigate(`/practice/shared/${shared.id}`)} disabled={!sequence.sections.some((s) => s.poses.length)}>
             <Icon name="play" />Practice
           </button>
-          <button className="btn btn-secondary" onClick={() => setSaving(true)}><Icon name="copy" size={17} />Save to My Sequences</button>
+          <button className="btn btn-secondary" onClick={() => requirePremium(() => setSaving(true))}><Icon name="copy" size={17} />Save to My Sequences</button>
           <div className="reaction-row">
-            <button className={`reaction ${reactions.liked(shared.id) ? "liked" : ""}`} onClick={() => reactions.toggleLike(shared.id)} aria-pressed={reactions.liked(shared.id)}>
+            <button className={`reaction ${reactions.liked(shared.id) ? "liked" : ""}`} onClick={() => requirePremium(() => reactions.toggleLike(shared.id))} aria-pressed={reactions.liked(shared.id)}>
               <Icon name="heart" size={18} filled={reactions.liked(shared.id)} />{shared.likesCount} {shared.likesCount === 1 ? "like" : "likes"}
             </button>
-            <button className={`reaction ${reactions.saved(shared.id) ? "saved" : ""}`} onClick={() => reactions.toggleSave(shared.id)} aria-pressed={reactions.saved(shared.id)}>
+            <button className={`reaction ${reactions.saved(shared.id) ? "saved" : ""}`} onClick={() => requirePremium(() => reactions.toggleSave(shared.id))} aria-pressed={reactions.saved(shared.id)}>
               <Icon name="bookmark" size={18} filled={reactions.saved(shared.id)} />{reactions.saved(shared.id) ? "Saved" : "Save"}
             </button>
           </div>
@@ -101,11 +101,14 @@ export function SharedSequencePage() {
         ))}
       </div>
 
-      <CommentsSection
-        comments={comments}
-        onPost={(content, parentId) => addComment(user.uid, authorName, shared.id, content, parentId)}
-        count={shared.commentsCount}
-      />
+      {/* Comments are part of Premium, also on the welcome sequence */}
+      {isPremium && (
+        <CommentsSection
+          comments={comments}
+          onPost={(content, parentId) => addComment(user.uid, authorName, shared.id, content, parentId)}
+          count={shared.commentsCount}
+        />
+      )}
 
       {saving && (
         <SaveToGroupDialog

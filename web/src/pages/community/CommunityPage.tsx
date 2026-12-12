@@ -16,7 +16,7 @@ type Tab = "sequences" | "discussions";
 
 export function CommunityPage() {
   const { sharedSequences, posts, sequences } = useData();
-  const { isPremium, trialAvailable, requirePremium } = usePremium();
+  const { isPremium, trialAvailable, requirePremium, canOpenShared, openShared } = usePremium();
   const reactions = useReactions();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -59,8 +59,8 @@ export function CommunityPage() {
                 <SharedSequenceCard
                   key={shared.id}
                   shared={shared}
-                  locked={!isPremium}
-                  onOpen={() => requirePremium(() => navigate(`/community/sequences/${shared.id}`), `/community/sequences/${shared.id}`)}
+                  locked={!canOpenShared(shared.id)}
+                  onOpen={() => openShared(shared.id)}
                   liked={reactions.liked(shared.id)}
                   saved={reactions.saved(shared.id)}
                   onLike={() => requirePremium(() => reactions.toggleLike(shared.id))}

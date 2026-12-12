@@ -4,6 +4,9 @@ import { useAuth } from "../data/auth";
 import { useData } from "../data/store";
 import { Icon } from "./Icon";
 
+/** The YogaGeek Team's welcome sequence: everyone with an account can open and practice it, Premium or not */
+export const WELCOME_SEQUENCE_ID = "welcome";
+
 /** Premium status, and a way to run Premium actions that sends everyone else to the free-trial page first */
 export function usePremium() {
   const { user } = useAuth();
@@ -22,12 +25,24 @@ export function usePremium() {
     }
   }, [isPremium, user, navigate, location.pathname, location.search]);
 
+  const canOpenShared = useCallback((sharedId: string) => isPremium || sharedId === WELCOME_SEQUENCE_ID, [isPremium]);
+
+  /** Opens a community sequence, or the free-trial page for one that needs Premium */
+  const openShared = useCallback((sharedId: string) => {
+    const to = `/community/sequences/${sharedId}`;
+    if (canOpenShared(sharedId)) navigate(to);
+    else requirePremium(() => navigate(to), to);
+  }, [canOpenShared, requirePremium, navigate]);
+
   return {
     isPremium,
     billingLoaded,
     /** The free month is offered once per account */
     trialAvailable: !billing.trialUsed,
     requirePremium,
+    /** Whether a community sequence can be opened and practiced */
+    canOpenShared,
+    openShared,
   };
 }
 
