@@ -10,8 +10,7 @@ type Mode = "signin" | "signup" | "reset";
 const PROVIDERS = [
   { icon: "google", label: "Google", signIn: "signInWithGoogle" },
   { icon: "apple", label: "Apple", signIn: "signInWithApple" },
-  // Facebook is ready in the code; it's listed here once Facebook Login is set up in Firebase and Meta
-  // { icon: "facebook", label: "Facebook", signIn: "signInWithFacebook" },
+  { icon: "facebook", label: "Facebook", signIn: "signInWithFacebook" },
 ] as const;
 
 /** Sign in, create an account, or reset a password; the same accounts as the iPhone app */
@@ -20,6 +19,8 @@ export function AuthPage({ mode }: { mode: Mode }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = params.get("next") ?? "/";
+  // Facebook Login is in Meta's review: until it's approved, only links with ?facebook (the one given to the reviewers) show it
+  const providers = PROVIDERS.filter((provider) => provider.icon !== "facebook" || params.has("facebook"));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -128,7 +129,7 @@ export function AuthPage({ mode }: { mode: Mode }) {
             <>
               <div className="divider-or"><span>or</span></div>
               <div className="auth-providers">
-                {PROVIDERS.map(({ icon, label, signIn }) => (
+                {providers.map(({ icon, label, signIn }) => (
                   <button key={icon} type="button" className="btn btn-secondary btn-block btn-lg" disabled={busy} onClick={() => run(async () => {
                     await auth[signIn]();
                     navigate(next, { replace: true });
