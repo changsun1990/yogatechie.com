@@ -140,20 +140,20 @@ export function PremiumPage() {
             {!user && " First, you'll create a free YogaGeek account."}
             {" "}Payments are handled securely by Stripe. By subscribing you agree to the <a href="/terms.html#subscriptions">Terms of Service</a> and <a href="/privacy.html">Privacy Policy</a>.
           </p>
-          <BetaCodeForm initialCode={betaCode} />
+          {/* Only on testers' links, so the page doesn't look like a beta to everyone else */}
+          {betaCode && <BetaCodeForm initialCode={betaCode} />}
         </aside>
       </section>
     </div>
   );
 }
 
-/** For beta testers: their single-use code turns on Premium free. A link with the code opens this filled in */
+/** For beta testers, who open a link with their single-use code: redeeming it turns on Premium free */
 function BetaCodeForm({ initialCode }: { initialCode: string }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const here = useLocation();
   const toast = useToast();
-  const [open, setOpen] = useState(Boolean(initialCode));
   const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -179,7 +179,6 @@ function BetaCodeForm({ initialCode }: { initialCode: string }) {
     }
   }
 
-  if (!open) return <button className="link-small beta-toggle" onClick={() => setOpen(true)}>Have a beta code?</button>;
   return (
     <form className="beta-form" onSubmit={redeem}>
       <div className="field">
@@ -187,7 +186,7 @@ function BetaCodeForm({ initialCode }: { initialCode: string }) {
         <div className="beta-row">
           <input
             id="beta-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="BETA-XXXX-XXXX"
-            autoCapitalize="characters" autoComplete="off" spellCheck={false} autoFocus={!initialCode}
+            autoCapitalize="characters" autoComplete="off" spellCheck={false}
           />
           <button className="btn btn-secondary" type="submit" disabled={busy || !code.trim()}>{busy && <Spinner small />}Redeem</button>
         </div>

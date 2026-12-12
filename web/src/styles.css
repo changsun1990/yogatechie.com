@@ -651,7 +651,6 @@ em { font-family: var(--font-accent); }
 .plan-points li { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 0.94rem; }
 .plan-points svg { color: var(--green); flex: none; }
 .plan-card .fine-print { margin-top: 14px; }
-.beta-toggle { margin-top: 14px; }
 .beta-form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); text-align: left; width: 100%; }
 .premium-status .beta-form { max-width: 360px; }
 .beta-form .field { margin-bottom: 0; }
