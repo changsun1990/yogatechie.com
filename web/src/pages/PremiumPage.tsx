@@ -123,8 +123,7 @@ export function PremiumPage() {
           <div className="price"><strong>$4.99</strong><span>/ month</span></div>
           {trialAvailable && <p className="trial-line"><Icon name="check" size={16} />30 days free, then $4.99/month</p>}
           <ul className="plan-points">
-            <li><Icon name="check" size={16} />Cancel anytime in a couple of clicks</li>
-            <li><Icon name="check" size={16} />Music from YogaGeek, Spotify or Apple Music</li>
+            <li><Icon name="check" size={16} />Cancel anytime</li>
           </ul>
           <button className="btn btn-primary btn-lg btn-block" onClick={subscribe} disabled={busy}>
             {busy && <Spinner small />}{trialAvailable ? "Start your free month" : "Subscribe"}
