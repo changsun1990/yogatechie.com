@@ -11,7 +11,7 @@ import { PremiumLocked, usePremium } from "../../components/premium";
 import { Avatar, CueText, EmptyState, Modal, PageLoading, Spinner, useToast } from "../../components/ui";
 import { track } from "../../lib/analytics";
 import { formatDuration, formatRelative } from "../../lib/format";
-import { DEFAULT_GROUP, displayName, displaySanskrit, sectionDuration, type Comment } from "../../lib/models";
+import { DEFAULT_GROUP, displayName, displaySanskrit, repetitionsOf, sectionDuration, type Comment } from "../../lib/models";
 import { sequenceFromShared } from "../../lib/sequenceOps";
 
 export function SharedSequencePage() {
@@ -77,6 +77,7 @@ export function SharedSequencePage() {
             <header>
               <span className="section-number">{index + 1}</span>
               <h2>{section.name}</h2>
+              {repetitionsOf(section) > 1 && <span className="reps-badge" title={`${repetitionsOf(section)} rounds`}>×{repetitionsOf(section)}</span>}
               <span className="muted">{section.poses.length} {section.poses.length === 1 ? "pose" : "poses"}{sectionDuration(section) > 0 && ` · ${formatDuration(sectionDuration(section))}`}</span>
             </header>
             <ol className="shared-pose-list">
@@ -84,9 +85,12 @@ export function SharedSequencePage() {
                 const pose = posesById.get(entry.poseId);
                 return (
                   <li key={entry.id}>
-                    {pose ? <Link to={`/poses/${encodeURIComponent(pose.id)}`}><PoseImage pose={pose} className="thumb" /></Link> : <PoseImage className="thumb" />}
+                    {pose ? <Link to={`/poses/${encodeURIComponent(pose.id)}`}><PoseImage pose={pose} className="thumb" mirrored={entry.mirrored} /></Link> : <PoseImage className="thumb" />}
                     <div className="shared-pose-text">
-                      <strong>{displayName(entry, pose)}</strong>
+                      <span className="pose-row-title">
+                        <strong>{displayName(entry, pose)}</strong>
+                        {repetitionsOf(entry) > 1 && <span className="reps-badge">×{repetitionsOf(entry)}</span>}
+                      </span>
                       {displaySanskrit(entry, pose) && <span className="sanskrit">{displaySanskrit(entry, pose)}</span>}
                       {entry.breath && <span className="small"><Icon name="wind" size={13} /> {entry.breath}</span>}
                       {entry.customCues.length > 0 && (

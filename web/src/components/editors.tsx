@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { MAX_REPETITIONS } from "../lib/models";
 import { Icon } from "./Icon";
 import { CueText } from "./ui";
 
@@ -20,6 +21,19 @@ export function DurationInput({ value, onChange, label }: { value?: number; onCh
       {value !== undefined && (
         <button type="button" className="link-small" onClick={() => onChange(undefined)}>Clear</button>
       )}
+    </div>
+  );
+}
+
+/** How many times, from once up, with − and + */
+export function CountInput({ value, onChange, label, unit }: { value: number; onChange: (count: number) => void; label: string; unit: [string, string] }) {
+  const set = (count: number) => onChange(Math.min(MAX_REPETITIONS, Math.max(1, Math.round(count) || 1)));
+  return (
+    <div className="count-input" role="group" aria-label={label}>
+      <button type="button" className="icon-btn small" onClick={() => set(value - 1)} disabled={value <= 1} aria-label={`Fewer ${unit[1]}`}><Icon name="minus" size={16} /></button>
+      <input type="number" min={1} max={MAX_REPETITIONS} inputMode="numeric" value={value} aria-label={label} onChange={(e) => set(parseInt(e.target.value, 10))} />
+      <button type="button" className="icon-btn small" onClick={() => set(value + 1)} disabled={value >= MAX_REPETITIONS} aria-label={`More ${unit[1]}`}><Icon name="plus" size={16} /></button>
+      <span>{value === 1 ? unit[0] : unit[1]}</span>
     </div>
   );
 }

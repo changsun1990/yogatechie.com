@@ -2,13 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Pose } from "../lib/models";
 
-/** A pose's photo, or a soft placeholder when there isn't one (or it doesn't load) */
-export function PoseImage({ pose, className = "", alt }: { pose?: Pose; className?: string; alt?: string }) {
+/** A pose's photo, or a soft placeholder when there isn't one (or it doesn't load); `mirrored` flips it to face the other way */
+export function PoseImage({ pose, className = "", alt, mirrored = false }: { pose?: Pose; className?: string; alt?: string; mirrored?: boolean }) {
   const [failed, setFailed] = useState(false);
   const url = pose?.imageURL ?? "";
   const hasImage = /^https?:\/\//.test(url) && !failed;
   return (
-    <div className={`pose-image ${className}`}>
+    <div className={`pose-image ${className} ${mirrored ? "mirrored" : ""}`}>
       {hasImage ? (
         <img src={url} alt={alt ?? pose?.nameEnglish ?? ""} loading="lazy" onError={() => setFailed(true)} />
       ) : (

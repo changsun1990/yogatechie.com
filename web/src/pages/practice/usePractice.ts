@@ -1,8 +1,9 @@
 // Practice playback, following the iPhone app's PracticeViewModel: each section runs on its own pose timers,
-// on one timer for the whole section, or in free flow without a timer, depending on which durations are set
+// on one timer for the whole section, or in free flow without a timer, depending on which durations are set.
+// A section repeated for several rounds, and a pose repeated several times, are steps of their own
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { plainCue } from "../../lib/cueMarkdown";
-import { displayName, type Pose, type PoseEntry, type Sequence } from "../../lib/models";
+import { displayName, repetitionsOf, type Pose, type PoseEntry, type Sequence } from "../../lib/models";
 import { MusicPlayer } from "../../lib/music";
 import { PhraseSpeaker, chime, spoken } from "../../lib/speech";
 
@@ -19,6 +20,12 @@ export interface FlatPose {
   sectionName: string;
   entry: PoseEntry;
   pose?: Pose;
+  /** Which round of the section this is, from 1, of how many */
+  round: number;
+  rounds: number;
+  /** Which time in a row for the pose, from 1, of how many */
+  rep: number;
+  reps: number;
 }
 
 function loadVoice(): PracticeVoice {
@@ -33,18 +40,29 @@ function loadVoice(): PracticeVoice {
 
 export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, startSection?: number) {
   const flat = useMemo<FlatPose[]>(
-    () => sequence.sections.flatMap((section, sectionIndex) =>
-      section.poses.map((entry) => ({ sectionIndex, sectionId: section.id, sectionName: section.name, entry, pose: posesById.get(entry.poseId) }))),
+    () => sequence.sections.flatMap((section, sectionIndex) => {
+      const rounds = repetitionsOf(section);
+      return Array.from({ length: rounds }, (_, round) => section.poses.flatMap((entry) => {
+        const reps = repetitionsOf(entry);
+        return Array.from({ length: reps }, (_, rep) => ({
+          sectionIndex, sectionId: section.id, sectionName: section.name, entry, pose: posesById.get(entry.poseId),
+          round: round + 1, rounds, rep: rep + 1, reps,
+        }));
+      })).flat();
+    }),
     [sequence, posesById],
   );
 
-  /** With only a target length for the whole sequence, it's shared evenly between the sections that have poses */
+  /**
+   * Each section's timer, for one round. With only a target length for the whole sequence, it's shared evenly
+   * between the sections that have poses
+   */
   const sectionDurations = useMemo(() => {
     const durations = new Map<string, number>();
     const noneSet = sequence.sections.every((s) => s.sectionDuration === undefined && s.poses.every((p) => p.duration === undefined));
     const withPoses = sequence.sections.filter((s) => s.poses.length);
     if (sequence.targetDuration > 0 && noneSet && withPoses.length) {
-      withPoses.forEach((s) => durations.set(s.id, Math.floor(sequence.targetDuration / withPoses.length)));
+      withPoses.forEach((s) => durations.set(s.id, Math.floor(sequence.targetDuration / withPoses.length / repetitionsOf(s))));
     }
     sequence.sections.forEach((s) => s.sectionDuration !== undefined && durations.set(s.id, s.sectionDuration));
     return durations;
@@ -88,7 +106,15 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
   const phrasesFor = useCallback((i: number, withCues: boolean) => {
     const item = flat[i];
     if (!item) return [];
-    const phrases = [spoken(displayName(item.entry, item.pose))];
+    // After the first time, a repeated pose is counted rather than named again
+    if (item.rep > 1) return [String(item.rep)];
+    const phrases: string[] = [];
+    const before = flat[i - 1];
+    if (item.rounds > 1 && (!before || before.sectionIndex !== item.sectionIndex || before.round !== item.round)) {
+      phrases.push(`Round ${item.round} of ${item.rounds}`);
+    }
+    phrases.push(spoken(displayName(item.entry, item.pose)));
+    if (item.reps > 1) phrases.push(`${item.reps} times`);
     if (withCues) {
       const cues = item.entry.customCues.length ? item.entry.customCues : item.pose?.sampleCues ?? [];
       phrases.push(...cues.map(plainCue).filter(Boolean).map(spoken));
@@ -124,12 +150,13 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
     const target = flat[next];
     if (!target) return;
     const previous = flat[index];
-    const newSection = !previous || previous.sectionIndex !== target.sectionIndex;
+    // Each round of a section starts like a new section: its timer resets and the chime sounds
+    const newRound = !previous || previous.sectionIndex !== target.sectionIndex || previous.round !== target.round;
     setIndex(next);
     setTimeRemaining(poseSeconds(next));
-    if (newSection || resetSection) {
+    if (newRound || resetSection) {
       setSectionRemaining(sectionDurations.get(target.sectionId) ?? 0);
-      if (newSection && voice !== "silent") chime();
+      if (newRound && voice !== "silent") chime();
     }
     if (announceIt && playing) announce(next);
   }, [flat, index, poseSeconds, sectionDurations, voice, playing, announce]);
@@ -150,6 +177,13 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
     if (target >= 0) goTo(target);
     else finish();
   }, [flat, current, goTo, finish]);
+
+  /** The next round of this section, or the next section after its last round */
+  const nextRound = useCallback(() => {
+    const target = flat.findIndex((f, i) => i > index && current && (f.sectionIndex !== current.sectionIndex || f.round !== current.round));
+    if (target >= 0) goTo(target);
+    else finish();
+  }, [flat, index, current, goTo, finish]);
 
   const previousSection = useCallback(() => {
     if (!current) return;
@@ -175,7 +209,7 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
     } else if (mode === "sectionLevel") {
       if (sectionRemaining <= 1) {
         setSectionRemaining(0);
-        setTimeout(nextSection, 400);
+        setTimeout(nextRound, 400);
       } else {
         setSectionRemaining(sectionRemaining - 1);
       }
@@ -228,10 +262,13 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
     if (sequence.targetDuration > 0) return sequence.targetDuration;
     const poses = flat.reduce((sum, f) => sum + (f.entry.duration ?? 0), 0);
     if (poses > 0) return poses;
-    return sequence.sections.reduce((sum, s) => sum + (sectionDurations.get(s.id) ?? 0), 0);
+    return sequence.sections.reduce((sum, s) => sum + (sectionDurations.get(s.id) ?? 0) * repetitionsOf(s), 0);
   }, [sequence, flat, sectionDurations]);
 
-  const sectionPoses = current ? flat.map((f, i) => ({ ...f, index: i })).filter((f) => f.sectionIndex === current.sectionIndex) : [];
+  // This round's poses, each once
+  const sectionPoses = current
+    ? flat.map((f, i) => ({ ...f, index: i })).filter((f) => f.sectionIndex === current.sectionIndex && f.round === current.round && f.rep === 1)
+    : [];
 
   return {
     flat, index, current, mode, voice, playing, complete, elapsed, sessionTotal, sectionPoses, music,

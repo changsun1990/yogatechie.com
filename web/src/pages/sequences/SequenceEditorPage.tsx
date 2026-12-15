@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useLocation, useNavigate, useParams } from "react-router-dom";
 import { deleteSequence, saveSequence } from "../../data/api";
 import { useUser } from "../../data/auth";
@@ -22,16 +22,15 @@ export function SequenceEditorPage() {
   const location = useLocation();
   const { sequences, sequencesLoaded } = useData();
   const { isPremium, billingLoaded } = usePremium();
+  // Made once per visit, so a new sequence isn't swapped for a blank one when the page updates (as it does on saving)
+  const newDraft = useMemo(() => (location.state as { draft?: Sequence } | null)?.draft ?? newSequence(), [location.key]);
 
   if (!billingLoaded || (sequenceId && !sequencesLoaded)) return <PageLoading />;
   if (!isPremium) {
     return <div className="page"><PremiumLocked title="Build your own sequences" message="Design, organize and practice your own sequences with YogaGeek Premium." /></div>;
   }
 
-  if (!sequenceId) {
-    const draft = (location.state as { draft?: Sequence } | null)?.draft ?? newSequence();
-    return <SequenceEditor key={draft.id} initial={draft} isNew />;
-  }
+  if (!sequenceId) return <SequenceEditor key={newDraft.id} initial={newDraft} isNew />;
   const saved = sequences.find((s) => s.id === sequenceId);
   if (!saved) {
     return (

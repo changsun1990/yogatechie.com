@@ -5,12 +5,12 @@ import { CSS } from "@dnd-kit/utilities";
 import { useData } from "../../data/store";
 import { Icon } from "../../components/Icon";
 import { PoseImage } from "../../components/PoseImage";
-import { CueEditor, DurationInput, DurationPresets } from "../../components/editors";
+import { CountInput, CueEditor, DurationInput, DurationPresets } from "../../components/editors";
 import { Menu, useToast, type MenuItem } from "../../components/ui";
-import { formatDuration } from "../../lib/format";
+import { formatDuration, formatExactDuration } from "../../lib/format";
 import { copyPoseEntry } from "../../lib/sequenceOps";
 import {
-  displayName, displaySanskrit, isCustomPoseId, newId, sectionDuration, sectionPoseDuration,
+  displayName, displaySanskrit, isCustomPoseId, newId, repetitionsOf, sectionDuration, sectionPoseDuration,
   type Pose, type PoseEntry, type Section,
 } from "../../lib/models";
 
@@ -40,6 +40,8 @@ export function SectionEditor({
   /** The poses ticked while selecting several at once; null when not selecting */
   const [selected, setSelected] = useState<Set<string> | null>(null);
   const [showTiming, setShowTiming] = useState(section.sectionDuration !== undefined);
+  const [showRounds, setShowRounds] = useState(section.repetitions !== undefined);
+  const rounds = repetitionsOf(section);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
   const updateEntry = (id: string, change: Partial<PoseEntry> | ((entry: PoseEntry) => PoseEntry)) =>
@@ -92,7 +94,14 @@ export function SectionEditor({
       label: `Move to ${sectionLabel(other.name)}`, icon: "layers" as const,
       onSelect: () => { onMovePoses(chosen, other.id); finish(`Moved ${poseCount(count)} to ${sectionLabel(other.name)}`); },
     })),
-    ...(otherSections.length ? ["divider" as const] : []),
+    {
+      label: "Flip photos", icon: "flip",
+      onSelect: () => {
+        onChange({ ...section, poses: section.poses.map((p) => (selected?.has(p.id) ? { ...p, mirrored: p.mirrored ? undefined : true } : p)) });
+        finish(`Flipped ${poseCount(count)}`);
+      },
+    },
+    "divider",
     {
       label: `Remove ${poseCount(count)}`, icon: "trash", destructive: true,
       onSelect: () => { onChange({ ...section, poses: section.poses.filter((p) => !selected?.has(p.id)) }); finish(`Removed ${poseCount(count)}`); },
@@ -113,12 +122,24 @@ export function SectionEditor({
       <header className="section-header">
         <span className="section-number">{index + 1}</span>
         <input className="section-name" value={section.name} onChange={(e) => onChange({ ...section, name: e.target.value })} placeholder="Section name" aria-label="Section name" />
+        {rounds > 1 && <button className="reps-badge" onClick={() => setShowRounds(true)} title={`${rounds} rounds`}>×{rounds}</button>}
         <span className="section-summary muted">
           {section.poses.length} {section.poses.length === 1 ? "pose" : "poses"}{duration > 0 && ` · ${formatDuration(duration)}`}
         </span>
+        <button className={`icon-btn ${showRounds ? "active" : ""}`} title="Repeat section" aria-label="Repeat section" onClick={() => setShowRounds(!showRounds)}><Icon name="repeat" size={18} /></button>
         <button className={`icon-btn ${showTiming ? "active" : ""}`} title="Section time" aria-label="Section time" onClick={() => setShowTiming(!showTiming)}><Icon name="clock" size={18} /></button>
         <Menu items={menu} label="Section actions" />
       </header>
+
+      {showRounds && (
+        <div className="section-timing">
+          <span className="field-label">Repeat section</span>
+          <CountInput label="Rounds" value={rounds} unit={["round", "rounds"]} onChange={(count) => onChange({ ...section, repetitions: count > 1 ? count : undefined })} />
+          <span className="field-hint">
+            {rounds > 1 ? `Practice goes through these poses ${rounds} times.` : "Practice these poses more than once, like 5 rounds of Sun Salutation A."}
+          </span>
+        </div>
+      )}
 
       {showTiming && (
         <div className="section-timing">
@@ -126,8 +147,8 @@ export function SectionEditor({
           <DurationInput label="Section time" value={section.sectionDuration} onChange={(sectionDuration) => onChange({ ...section, sectionDuration })} />
           <span className="field-hint">
             {section.sectionDuration !== undefined
-              ? "Practice runs one timer for the whole section."
-              : sectionPoseDuration(section) > 0 ? `From poses: ${formatDuration(sectionPoseDuration(section))}` : "Optional: one timer for the whole section instead of per pose."}
+              ? `Practice runs one timer for ${rounds > 1 ? "each round" : "the whole section"}.`
+              : sectionPoseDuration(section) > 0 ? `From poses: ${formatDuration(sectionPoseDuration(section))}${rounds > 1 ? " each round" : ""}` : "Optional: one timer for the whole section instead of per pose."}
           </span>
         </div>
       )}
@@ -160,6 +181,7 @@ export function SectionEditor({
                   { label: "Move up", icon: "arrowUp", onSelect: () => onChange({ ...section, poses: arrayMove(section.poses, i, i - 1) }), disabled: i === 0 },
                   { label: "Move down", icon: "arrowDown", onSelect: () => onChange({ ...section, poses: arrayMove(section.poses, i, i + 1) }), disabled: i === section.poses.length - 1 },
                   { label: "Duplicate", icon: "copy", onSelect: () => onChange({ ...section, poses: [...section.poses.slice(0, i + 1), { ...entry, id: newId() }, ...section.poses.slice(i + 1)] }) },
+                  { label: entry.mirrored ? "Unflip photo" : "Flip photo", icon: "flip", onSelect: () => updateEntry(entry.id, { mirrored: entry.mirrored ? undefined : true }) },
                   ...otherSections.map((other) => ({ label: `Move to ${sectionLabel(other.name)}`, icon: "layers" as const, onSelect: () => onMovePoses([entry], other.id) })),
                   "divider",
                   { label: "Remove pose", icon: "trash", destructive: true, onSelect: () => onChange({ ...section, poses: section.poses.filter((p) => p.id !== entry.id) }) },
@@ -215,6 +237,9 @@ function PoseRow({ entry, pose, expanded, selected, onSelect, onToggle, onChange
   const name = displayName(entry, pose);
   const sanskrit = displaySanskrit(entry, pose);
   const selecting = selected !== undefined;
+  const reps = repetitionsOf(entry);
+  // What's typed in Name while it has focus, so clearing it to type a new name doesn't bring the library name back
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
 
   return (
     <li ref={setNodeRef} style={style} className={`pose-row ${expanded ? "expanded" : ""} ${isDragging ? "dragging" : ""} ${selected ? "selected" : ""}`}>
@@ -224,9 +249,12 @@ function PoseRow({ entry, pose, expanded, selected, onSelect, onToggle, onChange
         ) : (
           <button className="drag-handle" {...attributes} {...listeners} aria-label={`Drag to reorder ${name}`}><Icon name="grip" size={18} /></button>
         )}
-        <PoseImage pose={pose} className="thumb" />
+        <PoseImage pose={pose} className="thumb" mirrored={entry.mirrored} />
         <button className="pose-row-text" onClick={selecting ? onSelect : onToggle} aria-expanded={selecting ? undefined : expanded}>
-          <strong>{name}</strong>
+          <span className="pose-row-title">
+            <strong>{name}</strong>
+            {reps > 1 && <span className="reps-badge">×{reps}</span>}
+          </span>
           <span className="sanskrit">{custom ? "Your own pose" : sanskrit}</span>
         </button>
         <div className="pose-row-chips">
@@ -252,12 +280,14 @@ function PoseRow({ entry, pose, expanded, selected, onSelect, onToggle, onChange
                 {pose && entry.customName !== undefined && <button type="button" className="link-small" onClick={() => onChange((e) => ({ ...e, customName: undefined }))}>Reset</button>}
               </span>
               <input
-                value={name}
+                value={nameDraft ?? name}
                 onChange={(e) => {
                   const value = e.target.value;
+                  setNameDraft(value);
                   // Keeps the name only if it differs from the library pose's; poses the user made always keep theirs
                   onChange((current) => ({ ...current, customName: pose && (value.trim() === "" || value.trim() === pose.nameEnglish) ? undefined : value }));
                 }}
+                onBlur={() => setNameDraft(null)}
               />
             </label>
             <label className="field">
@@ -278,6 +308,25 @@ function PoseRow({ entry, pose, expanded, selected, onSelect, onToggle, onChange
             <span className="field-label">Duration</span>
             <DurationInput label="Pose duration" value={entry.duration} onChange={(duration) => onChange({ duration })} />
             <DurationPresets onPick={(duration) => onChange({ duration })} />
+          </div>
+
+          <div className="detail-grid">
+            <div className="field">
+              <span className="field-label"><Icon name="repeat" size={15} /> Repeat</span>
+              <CountInput label="Repeat pose" value={reps} unit={["time", "times"]} onChange={(count) => onChange({ repetitions: count > 1 ? count : undefined })} />
+              {reps > 1 && (
+                <span className="field-hint">
+                  {entry.duration ? `${formatExactDuration(entry.duration)} each, ${formatExactDuration(entry.duration * reps)} in all. ` : ""}Practice counts each one.
+                </span>
+              )}
+            </div>
+            <div className="field">
+              <span className="field-label"><Icon name="flip" size={15} /> Direction</span>
+              <label className="toggle" title="Mirrors the photo so the pose faces the other way">
+                <input type="checkbox" checked={!!entry.mirrored} onChange={(e) => onChange({ mirrored: e.target.checked || undefined })} />
+                <span>Flip photo</span>
+              </label>
+            </div>
           </div>
 
           <label className="field">

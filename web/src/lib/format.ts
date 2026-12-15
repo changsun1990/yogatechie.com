@@ -9,6 +9,13 @@ export function formatDuration(seconds: number): string {
   return rest ? `${hours}h ${rest}m` : `${hours}h`;
 }
 
+/** "45s", "1 min 15s": to the second, where rounding to the minute would hide the difference */
+export function formatExactDuration(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  const rest = seconds % 60;
+  return `${Math.floor(seconds / 60)} min${rest ? ` ${rest}s` : ""}`;
+}
+
 /** "0:45", "12:05" for timers */
 export function formatClock(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));

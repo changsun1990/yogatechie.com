@@ -115,14 +115,20 @@ export interface PoseEntry {
   /** The user's Sanskrit name; "" hides the library one */
   customSanskrit?: string;
   breath: string;
+  /** Times in a row, 2 or more; the duration is for each one. Not in the iPhone app yet */
+  repetitions?: number;
+  /** Shows the photo mirrored, so the pose faces the same way as the ones around it. Not in the iPhone app yet */
+  mirrored?: boolean;
 }
 
 export interface Section {
   id: string;
   name: string;
   poses: PoseEntry[];
-  /** Seconds; overrides the sum of the pose durations */
+  /** Seconds for each round; overrides the sum of the pose durations */
   sectionDuration?: number;
+  /** Rounds of the section's poses, 2 or more. Not in the iPhone app yet */
+  repetitions?: number;
 }
 
 export interface Sequence {
@@ -139,6 +145,7 @@ export interface Sequence {
 }
 
 export const DEFAULT_GROUP = "My Sequences";
+export const MAX_REPETITIONS = 99;
 
 /** IDs look like the app's (Swift UUID strings are uppercase) */
 export const newId = () => crypto.randomUUID().toUpperCase();
@@ -161,6 +168,12 @@ export function newSequence(group = DEFAULT_GROUP): Sequence {
   };
 }
 
+/** A repeat count, kept only when it's more than once */
+function asRepetitions(value: unknown) {
+  const count = asNumber(value);
+  return count !== undefined && count >= 2 ? Math.min(Math.round(count), MAX_REPETITIONS) : undefined;
+}
+
 function parsePoseEntry(data: DocumentData): PoseEntry | null {
   const id = asString(data.id);
   const poseId = asString(data.poseId);
@@ -175,6 +188,9 @@ function parsePoseEntry(data: DocumentData): PoseEntry | null {
   if (duration !== undefined) entry.duration = duration;
   if (typeof data.customName === "string") entry.customName = data.customName;
   if (typeof data.customSanskrit === "string") entry.customSanskrit = data.customSanskrit;
+  const repetitions = asRepetitions(data.repetitions);
+  if (repetitions) entry.repetitions = repetitions;
+  if (data.mirrored === true) entry.mirrored = true;
   return entry;
 }
 
@@ -189,6 +205,8 @@ function parseSections(value: unknown): Section[] {
     };
     const sectionDuration = asNumber(data.sectionDuration);
     if (sectionDuration !== undefined) section.sectionDuration = sectionDuration;
+    const repetitions = asRepetitions(data.repetitions);
+    if (repetitions) section.repetitions = repetitions;
     return [section];
   });
 }
@@ -224,10 +242,13 @@ export function encodeSequenceMap(sequence: Sequence): DocumentData {
           if (pose.duration !== undefined) poseData.duration = pose.duration;
           if (pose.customName !== undefined) poseData.customName = pose.customName;
           if (pose.customSanskrit !== undefined) poseData.customSanskrit = pose.customSanskrit;
+          if (pose.repetitions) poseData.repetitions = pose.repetitions;
+          if (pose.mirrored) poseData.mirrored = true;
           return poseData;
         }),
       };
       if (section.sectionDuration !== undefined) sectionData.sectionDuration = section.sectionDuration;
+      if (section.repetitions) sectionData.repetitions = section.repetitions;
       return sectionData;
     }),
     group: sequence.group,
@@ -244,8 +265,11 @@ export function encodeSequenceMap(sequence: Sequence): DocumentData {
 export const displayName = (entry: PoseEntry, pose?: Pose) => entry.customName ?? pose?.nameEnglish ?? "Unknown Pose";
 export const displaySanskrit = (entry: PoseEntry, pose?: Pose) => entry.customSanskrit ?? pose?.nameSanskrit ?? "";
 
-export const sectionPoseDuration = (section: Section) => section.poses.reduce((sum, p) => sum + (p.duration ?? 0), 0);
-export const sectionDuration = (section: Section) => section.sectionDuration ?? sectionPoseDuration(section);
+export const repetitionsOf = (item: PoseEntry | Section) => item.repetitions ?? 1;
+/** One round of a section, from its poses' durations and repeats */
+export const sectionPoseDuration = (section: Section) => section.poses.reduce((sum, p) => sum + (p.duration ?? 0) * repetitionsOf(p), 0);
+/** A section's time over all its rounds */
+export const sectionDuration = (section: Section) => (section.sectionDuration ?? sectionPoseDuration(section)) * repetitionsOf(section);
 
 export function sequenceDuration(sequence: Sequence) {
   const computed = sequence.sections.reduce((sum, s) => sum + sectionDuration(s), 0);

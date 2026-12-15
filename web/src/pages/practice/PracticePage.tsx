@@ -12,7 +12,7 @@ import { formatClock, formatDuration } from "../../lib/format";
 import { displayName, displaySanskrit, type Sequence } from "../../lib/models";
 import { Dropdown } from "./Dropdown";
 import { MusicMenu, SpotifyDock } from "./MusicMenu";
-import { usePractice, type PracticeVoice } from "./usePractice";
+import { usePractice, type FlatPose, type PracticeVoice } from "./usePractice";
 
 /** Practice one of the user's sequences, or a community sequence */
 export function PracticePage({ shared = false }: { shared?: boolean }) {
@@ -151,11 +151,15 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
 
       <main className="practice-body">
         <div className="practice-image">
-          <PoseImage pose={current.pose} />
+          <PoseImage pose={current.pose} mirrored={current.entry.mirrored} />
         </div>
 
         <div className="practice-info">
-          <span className="practice-count">Pose {p.index + 1} of {p.flat.length}</span>
+          <div className="practice-meta">
+            <span className="practice-count">Pose {p.index + 1} of {p.flat.length}</span>
+            {current.rounds > 1 && <span className="practice-badge"><Icon name="repeat" size={14} />Round {current.round} of {current.rounds}</span>}
+            {current.reps > 1 && <span className="practice-badge">{current.rep} of {current.reps} times</span>}
+          </div>
           <h1>{displayName(current.entry, current.pose)}</h1>
           {displaySanskrit(current.entry, current.pose) && <p className="sanskrit">{displaySanskrit(current.entry, current.pose)}</p>}
 
@@ -172,8 +176,8 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
             <ol className="section-pose-list">
               {p.sectionPoses.map((item) => (
                 <li key={item.entry.id}>
-                  <button className={item.index === p.index ? "current" : ""} onClick={() => p.jumpTo(item.index)}>
-                    {displayName(item.entry, item.pose)}
+                  <button className={item.entry.id === current.entry.id ? "current" : ""} onClick={() => p.jumpTo(item.index)}>
+                    {displayName(item.entry, item.pose)}{item.reps > 1 && ` ×${item.reps}`}
                   </button>
                 </li>
               ))}
@@ -200,12 +204,19 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
         </div>
 
         <div className="practice-foot">
-          <span>{p.upcoming ? <>Up next: <strong>{displayName(p.upcoming.entry, p.upcoming.pose)}</strong></> : "Last pose"}</span>
+          <span>{p.upcoming ? <>Up next: <strong>{displayName(p.upcoming.entry, p.upcoming.pose)}</strong>{upcomingNote(p.upcoming, current)}</> : "Last pose"}</span>
           <span className="muted">{formatClock(p.elapsed)}{p.sessionTotal > 0 && ` / ${formatClock(p.sessionTotal)}`}</span>
         </div>
       </footer>
     </div>
   );
+}
+
+/** What's different about the next step: another time of the same pose, or a new round */
+function upcomingNote(next: FlatPose, current: FlatPose) {
+  if (next.rep > 1) return ` · ${next.rep} of ${next.reps}`;
+  if (next.rounds > 1 && (next.round !== current.round || next.sectionIndex !== current.sectionIndex)) return ` · round ${next.round} of ${next.rounds}`;
+  return "";
 }
 
 function TimerRing({ remaining, total, label }: { remaining: number; total: number; label: string }) {
