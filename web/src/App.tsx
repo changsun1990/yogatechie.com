@@ -2,6 +2,7 @@ import { Navigate, Outlet, RouterProvider, ScrollRestoration, createHashRouter, 
 import { AuthProvider, useAuth } from "./data/auth";
 import { DataProvider } from "./data/store";
 import { Layout } from "./components/Layout";
+import { UsageAnalytics } from "./components/analytics";
 import { GuestFeature } from "./components/guest";
 import { Logo } from "./components/Icon";
 import { Spinner, ToastProvider } from "./components/ui";
@@ -74,6 +75,7 @@ function Root() {
     <>
       <ScrollRestoration />
       <Outlet />
+      <UsageAnalytics />
     </>
   );
 }

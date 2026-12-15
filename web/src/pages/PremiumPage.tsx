@@ -6,6 +6,7 @@ import { useData } from "../data/store";
 import { Icon, type IconName } from "../components/Icon";
 import { usePremium } from "../components/premium";
 import { Spinner, useToast } from "../components/ui";
+import { track } from "../lib/analytics";
 import { formatDate } from "../lib/format";
 
 const FEATURES: { icon: IconName; title: string; detail: string }[] = [
@@ -43,15 +44,17 @@ export function PremiumPage() {
     // Once, when Premium switches on after checkout
     if (checkout === "success" && isPremium && !welcomed.current) {
       welcomed.current = true;
+      track(billing.status === "trialing" ? "start_trial" : "subscribe");
       toast.show("Welcome to YogaGeek Premium!", "success");
       if (nextPath) navigate(nextPath, { replace: true });
     }
-  }, [checkout, isPremium, nextPath, navigate, toast]);
+  }, [checkout, isPremium, billing.status, nextPath, navigate, toast]);
 
   async function subscribe() {
     // Premium belongs to an account, so guests make one first and come back here
     if (!user) return navigate(`/signup?next=${encodeURIComponent(here.pathname + here.search)}`);
     setBusy(true);
+    track("begin_checkout", { currency: "USD", value: 4.99 });
     try {
       location.assign(await startCheckout(nextPath ?? undefined));
     } catch (error) {
@@ -167,6 +170,7 @@ function BetaCodeForm({ initialCode }: { initialCode: string }) {
     setError("");
     try {
       await redeemBetaCode(entered);
+      track("redeem_beta_code");
       toast.show("Beta access is on. Thank you for testing YogaGeek!", "success");
     } catch (failure) {
       console.error("[YogaGeek] Redeeming a beta code failed", failure);

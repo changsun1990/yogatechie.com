@@ -74,8 +74,8 @@ export interface MenuItem {
   disabled?: boolean;
 }
 
-/** A "⋯" button that opens a short list of actions */
-export function Menu({ items, label = "More actions", icon = "more" }: { items: (MenuItem | "divider")[]; label?: string; icon?: IconName }) {
+/** A "⋯" button, or one with `text` on it, that opens a short list of actions */
+export function Menu({ items, label = "More actions", icon = "more", text }: { items: (MenuItem | "divider")[]; label?: string; icon?: IconName; text?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -93,8 +93,8 @@ export function Menu({ items, label = "More actions", icon = "more" }: { items: 
 
   return (
     <div className="menu" ref={ref}>
-      <button className="icon-btn" aria-label={label} aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
-        <Icon name={icon} />
+      <button className={text ? "btn btn-sm btn-secondary" : "icon-btn"} aria-label={label} aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
+        {text ? <>{text}<Icon name="chevronDown" size={15} /></> : <Icon name={icon} />}
       </button>
       {open && (
         <div className="menu-list" role="menu" onClick={(e) => e.stopPropagation()}>

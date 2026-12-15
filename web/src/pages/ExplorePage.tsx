@@ -41,7 +41,7 @@ export function ExplorePage() {
     <div className="page">
       <PageHeader title="Explore" subtitle={posesLoaded ? `${poses.length} poses with cues, alignment and Sanskrit pronunciation` : undefined} />
 
-      <div className="toolbar">
+      <div className="toolbar sticky">
         <label className="search-field">
           <Icon name="search" size={18} />
           <input

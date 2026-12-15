@@ -7,12 +7,15 @@ import { Icon } from "../../components/Icon";
 import { DurationInput } from "../../components/editors";
 import { PremiumLocked, usePremium } from "../../components/premium";
 import { ConfirmDialog, EmptyState, Menu, PageLoading, Spinner, useToast } from "../../components/ui";
+import { track } from "../../lib/analytics";
 import { formatDuration } from "../../lib/format";
 import { DEFAULT_GROUP, newSection, newSequence, sequenceDuration, sequencePoseCount, type PoseEntry, type Section, type Sequence } from "../../lib/models";
-import { copySection, duplicateSequence, templateFrom } from "../../lib/sequenceOps";
+import { copyPoseEntry, copySection, duplicateSequence, templateFrom } from "../../lib/sequenceOps";
 import { PosePickerDialog } from "./PosePickerDialog";
+import { SaveTemplateDialog } from "./SaveTemplateDialog";
 import { SectionEditor } from "./SectionEditor";
 import { ShareSequenceDialog } from "./ShareSequenceDialog";
+import { TemplatePickerDialog } from "./TemplatePickerDialog";
 
 export function SequenceEditorPage() {
   const { sequenceId } = useParams();
@@ -52,6 +55,8 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
   const [dirty, setDirty] = useState(startsNew);
   const [saving, setSaving] = useState(false);
   const [pickingFor, setPickingFor] = useState<Section | null>(null);
+  const [templateFor, setTemplateFor] = useState<Section | null>(null);
+  const [savingTemplate, setSavingTemplate] = useState<{ poses: PoseEntry[]; sectionName: string } | null>(null);
   const [sharing, setSharing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [newGroup, setNewGroup] = useState<string | null>(null);
@@ -84,6 +89,7 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
       setDirty(false);
       dirtyRef.current = false;
       if (isNew) {
+        track("create_sequence");
         setIsNew(false);
         navigate(`/sequences/${toSave.id}`, { replace: true });
       }
@@ -124,12 +130,17 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
     sections.splice(index + direction, 0, moved);
     return { ...s, sections };
   });
-  const movePose = (entry: PoseEntry, fromId: string, toId: string) => change((s) => ({
-    ...s,
-    sections: s.sections.map((x) =>
-      x.id === fromId ? { ...x, poses: x.poses.filter((p) => p.id !== entry.id) }
-        : x.id === toId ? { ...x, poses: [...x.poses, entry] } : x),
-  }));
+  const movePoses = (entries: PoseEntry[], fromId: string, toId: string) => change((s) => {
+    const moving = new Set(entries.map((p) => p.id));
+    return {
+      ...s,
+      sections: s.sections.map((x) =>
+        x.id === fromId ? { ...x, poses: x.poses.filter((p) => !moving.has(p.id)) }
+          : x.id === toId ? { ...x, poses: [...x.poses, ...entries] } : x),
+    };
+  });
+  const addPoses = (entries: PoseEntry[], toId: string) =>
+    change((s) => ({ ...s, sections: s.sections.map((x) => (x.id === toId ? { ...x, poses: [...x.poses, ...entries] } : x)) }));
 
   async function practice(sectionIndex?: number) {
     if (dirty && !(await save())) return;
@@ -150,7 +161,10 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
         <div className="editor-actions">
           <button className="btn btn-secondary" onClick={() => practice()} disabled={!poseCount}><Icon name="play" size={16} />Practice</button>
           {!isNew && <button className="btn btn-secondary" onClick={() => (dirty ? toast.show("Save your changes before sharing.") : setSharing(true))}><Icon name="share" size={16} />Share</button>}
-          <button className="btn btn-primary" onClick={save} disabled={saving || !dirty}>{isNew ? "Create Sequence" : "Save"}</button>
+          {/* Always at full strength: dark when there's something to save, and a clear "Saved" when there isn't */}
+          <button className={`btn ${dirty ? "btn-primary btn-save" : "btn-secondary"}`} onClick={() => (dirty ? save() : toast.show("All changes are saved."))} disabled={saving}>
+            {isNew ? "Create Sequence" : dirty ? "Save" : <><Icon name="check" size={16} />Saved</>}
+          </button>
           {!isNew && (
             <Menu items={[
               { label: "Duplicate", icon: "copy", onSelect: () => saveSequence(user.uid, duplicateSequence(draft), true).then(() => toast.show("Sequence duplicated", "success")) },
@@ -226,7 +240,10 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
             onDuplicate={() => change((s) => ({ ...s, sections: [...s.sections.slice(0, index + 1), copySection(section), ...s.sections.slice(index + 1)] }))}
             onDelete={() => change((s) => ({ ...s, sections: s.sections.filter((x) => x.id !== section.id) }))}
             onAddPoses={() => setPickingFor(section)}
-            onMovePose={(entry, toId) => movePose(entry, section.id, toId)}
+            onAddTemplate={() => setTemplateFor(section)}
+            onMovePoses={(entries, toId) => movePoses(entries, section.id, toId)}
+            onCopyPoses={(entries, toId) => addPoses(entries.map(copyPoseEntry), toId)}
+            onSaveTemplate={(poses) => setSavingTemplate({ poses, sectionName: section.name })}
             onPractice={() => practice(index)}
           />
         ))}
@@ -240,8 +257,23 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
         <PosePickerDialog
           sectionName={pickingFor.name || "section"}
           onClose={() => setPickingFor(null)}
-          onAdd={(entries) => change((s) => ({ ...s, sections: s.sections.map((x) => (x.id === pickingFor.id ? { ...x, poses: [...x.poses, ...entries] } : x)) }))}
+          onAdd={(entries) => addPoses(entries, pickingFor.id)}
         />
+      )}
+      {templateFor && (
+        <TemplatePickerDialog
+          sectionName={templateFor.name || "section"}
+          currentId={draft.id}
+          onClose={() => setTemplateFor(null)}
+          onAdd={(entries, templateName) => {
+            addPoses(entries, templateFor.id);
+            track("add_pose_template", { poses: entries.length });
+            toast.show(`Added ${entries.length} ${entries.length === 1 ? "pose" : "poses"} from “${templateName}”`, "success");
+          }}
+        />
+      )}
+      {savingTemplate && (
+        <SaveTemplateDialog poses={savingTemplate.poses} sectionName={savingTemplate.sectionName} group={draft.group || DEFAULT_GROUP} onClose={() => setSavingTemplate(null)} />
       )}
       {sharing && <ShareSequenceDialog sequence={draft} onClose={() => setSharing(false)} />}
       {confirmDelete && (

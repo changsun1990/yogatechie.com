@@ -9,6 +9,7 @@ import { Icon } from "../../components/Icon";
 import { PoseImage } from "../../components/PoseImage";
 import { PremiumLocked, usePremium } from "../../components/premium";
 import { Avatar, CueText, EmptyState, Modal, PageLoading, Spinner, useToast } from "../../components/ui";
+import { track } from "../../lib/analytics";
 import { formatDuration, formatRelative } from "../../lib/format";
 import { DEFAULT_GROUP, displayName, displaySanskrit, sectionDuration, type Comment } from "../../lib/models";
 import { sequenceFromShared } from "../../lib/sequenceOps";
@@ -116,6 +117,7 @@ export function SharedSequencePage() {
           onClose={() => setSaving(false)}
           onSave={async (group) => {
             await saveSequence(user.uid, sequenceFromShared(sequence, group), true);
+            track("save_community_sequence");
             toast.show(`Saved to ${group}`, "success");
             setSaving(false);
           }}

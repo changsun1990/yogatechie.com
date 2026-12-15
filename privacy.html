@@ -28,7 +28,7 @@
   <main class="doc">
     <div class="doc-head">
       <h1>Privacy Policy</h1>
-      <p>Effective date: March 1, 2026 · Last updated: December 11, 2026</p>
+      <p>Effective date: March 1, 2026 · Last updated: December 14, 2026</p>
     </div>
 
     <p>
@@ -81,10 +81,23 @@
       the iPhone app, Apple handles the payment and we receive only the subscription's status.
     </p>
 
-    <h3>Usage data</h3>
+    <h3 id="usage-data">Usage data</h3>
     <p>
-      We do not collect analytics or behavioral tracking data beyond what Firebase provides as part
-      of its infrastructure. The iPhone app sends crash reports to Firebase Crashlytics so we can fix
+      If you allow it, the website uses Google Analytics to understand how YogaGeek is used: which
+      pages are visited, and when someone signs up, starts a free trial, subscribes, creates or shares
+      a sequence, posts in the community, or starts and finishes a practice. Google Analytics also
+      records your device and browser type, your general location (country and city), and how you came
+      to the site. When you're signed in, these visits are linked to your account's random ID, never
+      your name or email address. Google Analytics sets cookies in your browser. Nothing is collected
+      until you choose <strong>Allow</strong> in the notice on the website, it is never used for
+      advertising, and it is deleted after 14 months.
+    </p>
+    <p class="analytics-choice" id="analytics-choice" hidden>
+      <span id="analytics-status"></span>
+      <button class="btn btn-outline btn-small" type="button" id="analytics-toggle"></button>
+    </p>
+    <p>
+      The iPhone app sends crash reports to Firebase Crashlytics so we can fix
       problems. To protect the website from abuse, Google reCAPTCHA (through Firebase App Check)
       evaluates your browser and device; this is governed by Google's
       <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and
@@ -94,8 +107,8 @@
     <h3>On the website</h3>
     <p>
       The web app keeps you signed in and caches the pose library and your sequences in your browser's
-      storage so it opens quickly, and remembers your practice voice and music settings. We don't use
-      advertising cookies. The site loads fonts from Google Fonts.
+      storage so it opens quickly, and remembers your practice voice and music settings and your choice
+      about Google Analytics. We don't use advertising cookies. The site loads fonts from Google Fonts.
     </p>
 
     <h3>Music during practice</h3>
@@ -127,6 +140,7 @@
       <li>Send password reset emails when requested</li>
       <li>Read pose names and cues aloud: the text (never your personal information) is sent to Google Cloud Text-to-Speech</li>
       <li>Verify that requests come from YogaGeek and protect against unauthorized access via Firebase App Check</li>
+      <li>Understand how the website is used so we can improve it, if you allow Google Analytics</li>
     </ul>
     <p>We do <strong>not</strong> sell your personal information, use your data for advertising, or share it with third parties except as described in this policy.</p>
 
@@ -148,6 +162,7 @@
       </thead>
       <tbody>
         <tr><td>Google Firebase</td><td>Accounts, data storage, crash reports</td><td><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">firebase.google.com/support/privacy</a></td></tr>
+        <tr><td>Google Analytics</td><td>Understanding how the website is used, if you allow it</td><td><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></td></tr>
         <tr><td>Google reCAPTCHA</td><td>Protecting the website from abuse</td><td><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a></td></tr>
         <tr><td>Google Cloud Text-to-Speech</td><td>Reading pose names and cues aloud</td><td><a href="https://cloud.google.com/terms/cloud-privacy-notice" target="_blank" rel="noopener">cloud.google.com/terms/cloud-privacy-notice</a></td></tr>
         <tr><td>Spotify</td><td>Optional music player during practice on the website</td><td><a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noopener">spotify.com/legal/privacy-policy</a></td></tr>
@@ -223,6 +238,39 @@
       <p>&copy; 2026 YogaGeek LLC. All rights reserved.</p>
     </div>
   </footer>
+
+  <script>
+    // The same choice as the notice on the website, kept in this browser
+    (function () {
+      var KEY = "yogageek.analytics";
+      var box = document.getElementById("analytics-choice");
+      var status = document.getElementById("analytics-status");
+      var toggle = document.getElementById("analytics-toggle");
+      function allowed() {
+        try { return localStorage.getItem(KEY) === "allowed"; } catch (e) { return false; }
+      }
+      function show() {
+        status.textContent = allowed() ? "Google Analytics is on in this browser." : "Google Analytics is off in this browser.";
+        toggle.textContent = allowed() ? "Turn off" : "Turn on";
+        box.hidden = false;
+      }
+      toggle.addEventListener("click", function () {
+        var turningOff = allowed();
+        try { localStorage.setItem(KEY, turningOff ? "declined" : "allowed"); } catch (e) { return; }
+        if (turningOff) {
+          // Removes the Analytics cookies, so nothing identifies this browser any more
+          document.cookie.split("; ").forEach(function (cookie) {
+            var name = cookie.split("=")[0];
+            if (name.indexOf("_ga") !== 0) return;
+            document.cookie = name + "=; Max-Age=0; path=/";
+            document.cookie = name + "=; Max-Age=0; path=/; domain=." + location.hostname.replace(/^www\./, "");
+          });
+        }
+        show();
+      });
+      show();
+    })();
+  </script>
 
 </body>
 </html>

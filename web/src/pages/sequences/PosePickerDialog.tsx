@@ -38,7 +38,7 @@ export function PosePickerDialog({ sectionName, onAdd, onClose }: { sectionName:
         </>
       }
     >
-      <div className="toolbar compact">
+      <div className="toolbar compact sticky">
         <label className="search-field">
           <Icon name="search" size={18} />
           <input autoFocus type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search poses" aria-label="Search poses" />

@@ -6,8 +6,9 @@ import { useData } from "../../data/store";
 import { Icon } from "../../components/Icon";
 import { PoseImage } from "../../components/PoseImage";
 import { CueEditor, DurationInput, DurationPresets } from "../../components/editors";
-import { Menu, type MenuItem } from "../../components/ui";
+import { Menu, useToast, type MenuItem } from "../../components/ui";
 import { formatDuration } from "../../lib/format";
+import { copyPoseEntry } from "../../lib/sequenceOps";
 import {
   displayName, displaySanskrit, isCustomPoseId, newId, sectionDuration, sectionPoseDuration,
   type Pose, type PoseEntry, type Section,
@@ -23,13 +24,21 @@ interface SectionEditorProps {
   onDuplicate: () => void;
   onDelete: () => void;
   onAddPoses: () => void;
-  onMovePose: (entry: PoseEntry, toSectionId: string) => void;
+  onAddTemplate: () => void;
+  onMovePoses: (entries: PoseEntry[], toSectionId: string) => void;
+  onCopyPoses: (entries: PoseEntry[], toSectionId: string) => void;
+  onSaveTemplate: (entries: PoseEntry[]) => void;
   onPractice?: () => void;
 }
 
-export function SectionEditor({ section, index, sectionCount, otherSections, onChange, onMove, onDuplicate, onDelete, onAddPoses, onMovePose, onPractice }: SectionEditorProps) {
+export function SectionEditor({
+  section, index, sectionCount, otherSections, onChange, onMove, onDuplicate, onDelete, onAddPoses, onAddTemplate, onMovePoses, onCopyPoses, onSaveTemplate, onPractice,
+}: SectionEditorProps) {
   const { posesById } = useData();
+  const toast = useToast();
   const [expanded, setExpanded] = useState<string | null>(null);
+  /** The poses ticked while selecting several at once; null when not selecting */
+  const [selected, setSelected] = useState<Set<string> | null>(null);
   const [showTiming, setShowTiming] = useState(section.sectionDuration !== undefined);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
@@ -45,11 +54,56 @@ export function SectionEditor({ section, index, sectionCount, otherSections, onC
   }
 
   const duration = sectionDuration(section);
+
+  // Selecting several poses to copy, move, remove or save as a template together
+  const chosen = section.poses.filter((p) => selected?.has(p.id));
+  const count = chosen.length;
+  const poseCount = (n: number) => `${n} ${n === 1 ? "pose" : "poses"}`;
+  const startSelecting = () => {
+    setExpanded(null);
+    setSelected(new Set());
+  };
+  const toggleSelected = (id: string) => setSelected((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+  const sectionLabel = (name: string) => name || "untitled section";
+  const finish = (message: string) => {
+    setSelected(null);
+    toast.show(message, "success");
+  };
+  const copyHere = () => {
+    // The copies go right after the last selected pose
+    const last = section.poses.findLastIndex((p) => selected?.has(p.id));
+    onChange({ ...section, poses: [...section.poses.slice(0, last + 1), ...chosen.map(copyPoseEntry), ...section.poses.slice(last + 1)] });
+    finish(`Copied ${poseCount(count)}`);
+  };
+  const copyTo: (MenuItem | "divider")[] = [
+    { label: "This section", icon: "copy", onSelect: copyHere },
+    ...otherSections.map((other) => ({
+      label: sectionLabel(other.name), icon: "layers" as const,
+      onSelect: () => { onCopyPoses(chosen, other.id); finish(`Copied ${poseCount(count)} to ${sectionLabel(other.name)}`); },
+    })),
+  ];
+  const moreActions: (MenuItem | "divider")[] = [
+    ...otherSections.map((other) => ({
+      label: `Move to ${sectionLabel(other.name)}`, icon: "layers" as const,
+      onSelect: () => { onMovePoses(chosen, other.id); finish(`Moved ${poseCount(count)} to ${sectionLabel(other.name)}`); },
+    })),
+    ...(otherSections.length ? ["divider" as const] : []),
+    {
+      label: `Remove ${poseCount(count)}`, icon: "trash", destructive: true,
+      onSelect: () => { onChange({ ...section, poses: section.poses.filter((p) => !selected?.has(p.id)) }); finish(`Removed ${poseCount(count)}`); },
+    },
+  ];
   const menu: (MenuItem | "divider")[] = [
     ...(onPractice ? [{ label: "Practice this section", icon: "play" as const, onSelect: onPractice, disabled: !section.poses.length }, "divider" as const] : []),
     { label: "Move up", icon: "arrowUp", onSelect: () => onMove(-1), disabled: index === 0 },
     { label: "Move down", icon: "arrowDown", onSelect: () => onMove(1), disabled: index === sectionCount - 1 },
     { label: "Duplicate section", icon: "copy", onSelect: onDuplicate },
+    { label: "Select poses", icon: "check", onSelect: startSelecting, disabled: !section.poses.length },
     "divider",
     { label: "Delete section", icon: "trash", destructive: true, onSelect: onDelete },
   ];
@@ -78,6 +132,17 @@ export function SectionEditor({ section, index, sectionCount, otherSections, onC
         </div>
       )}
 
+      {/* At the top, so a long section doesn't have to be scrolled through first */}
+      {selected ? (
+        <p className="section-hint muted">Tap poses to select them</p>
+      ) : (
+        <div className="section-actions">
+          <button className="btn btn-ghost btn-sm" onClick={onAddPoses}><Icon name="plus" size={16} />Add Pose</button>
+          <button className="btn btn-ghost btn-sm" onClick={onAddTemplate}><Icon name="template" size={16} />Add Template</button>
+          {section.poses.length > 1 && <button className="btn btn-ghost btn-sm" onClick={startSelecting}><Icon name="check" size={16} />Select</button>}
+        </div>
+      )}
+
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={section.poses.map((p) => p.id)} strategy={verticalListSortingStrategy}>
           <ol className="pose-rows">
@@ -87,13 +152,15 @@ export function SectionEditor({ section, index, sectionCount, otherSections, onC
                 entry={entry}
                 pose={posesById.get(entry.poseId)}
                 expanded={expanded === entry.id}
+                selected={selected ? selected.has(entry.id) : undefined}
+                onSelect={() => toggleSelected(entry.id)}
                 onToggle={() => setExpanded(expanded === entry.id ? null : entry.id)}
                 onChange={(change) => updateEntry(entry.id, change)}
                 menu={[
                   { label: "Move up", icon: "arrowUp", onSelect: () => onChange({ ...section, poses: arrayMove(section.poses, i, i - 1) }), disabled: i === 0 },
                   { label: "Move down", icon: "arrowDown", onSelect: () => onChange({ ...section, poses: arrayMove(section.poses, i, i + 1) }), disabled: i === section.poses.length - 1 },
                   { label: "Duplicate", icon: "copy", onSelect: () => onChange({ ...section, poses: [...section.poses.slice(0, i + 1), { ...entry, id: newId() }, ...section.poses.slice(i + 1)] }) },
-                  ...otherSections.map((other) => ({ label: `Move to ${other.name || "untitled section"}`, icon: "layers" as const, onSelect: () => onMovePose(entry, other.id) })),
+                  ...otherSections.map((other) => ({ label: `Move to ${sectionLabel(other.name)}`, icon: "layers" as const, onSelect: () => onMovePoses([entry], other.id) })),
                   "divider",
                   { label: "Remove pose", icon: "trash", destructive: true, onSelect: () => onChange({ ...section, poses: section.poses.filter((p) => p.id !== entry.id) }) },
                 ]}
@@ -104,15 +171,40 @@ export function SectionEditor({ section, index, sectionCount, otherSections, onC
       </DndContext>
 
       {section.poses.length === 0 && <p className="muted section-empty">No poses yet</p>}
-      <button className="btn btn-ghost add-pose-btn" onClick={onAddPoses}><Icon name="plus" />Add Pose</button>
+      {selected && (
+        <div className="selection-bar">
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={count === section.poses.length}
+              onChange={(e) => setSelected(e.target.checked ? new Set(section.poses.map((p) => p.id)) : new Set())}
+              aria-label="Select all poses"
+            />
+            <span>{count ? `${count} selected` : "Select all"}</span>
+          </label>
+          <div className="selection-actions">
+            {count > 0 && (
+              <>
+                <Menu items={copyTo} text="Copy to" label="Copy the selected poses to" />
+                <button className="btn btn-sm btn-secondary" onClick={() => { onSaveTemplate(chosen); setSelected(null); }}><Icon name="template" size={15} />Save as template</button>
+                <Menu items={moreActions} label="More actions for the selected poses" />
+              </>
+            )}
+            <button className="btn btn-sm btn-primary" onClick={() => setSelected(null)}>Done</button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
 
-function PoseRow({ entry, pose, expanded, onToggle, onChange, menu }: {
+function PoseRow({ entry, pose, expanded, selected, onSelect, onToggle, onChange, menu }: {
   entry: PoseEntry;
   pose?: Pose;
   expanded: boolean;
+  /** Whether the pose is ticked, while selecting several; undefined otherwise */
+  selected?: boolean;
+  onSelect: () => void;
   onToggle: () => void;
   onChange: (change: Partial<PoseEntry> | ((entry: PoseEntry) => PoseEntry)) => void;
   menu: (MenuItem | "divider")[];
@@ -122,13 +214,18 @@ function PoseRow({ entry, pose, expanded, onToggle, onChange, menu }: {
   const custom = isCustomPoseId(entry.poseId);
   const name = displayName(entry, pose);
   const sanskrit = displaySanskrit(entry, pose);
+  const selecting = selected !== undefined;
 
   return (
-    <li ref={setNodeRef} style={style} className={`pose-row ${expanded ? "expanded" : ""} ${isDragging ? "dragging" : ""}`}>
+    <li ref={setNodeRef} style={style} className={`pose-row ${expanded ? "expanded" : ""} ${isDragging ? "dragging" : ""} ${selected ? "selected" : ""}`}>
       <div className="pose-row-main">
-        <button className="drag-handle" {...attributes} {...listeners} aria-label={`Drag to reorder ${name}`}><Icon name="grip" size={18} /></button>
+        {selecting ? (
+          <label className="pose-select"><input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Select ${name}`} /></label>
+        ) : (
+          <button className="drag-handle" {...attributes} {...listeners} aria-label={`Drag to reorder ${name}`}><Icon name="grip" size={18} /></button>
+        )}
         <PoseImage pose={pose} className="thumb" />
-        <button className="pose-row-text" onClick={onToggle} aria-expanded={expanded}>
+        <button className="pose-row-text" onClick={selecting ? onSelect : onToggle} aria-expanded={selecting ? undefined : expanded}>
           <strong>{name}</strong>
           <span className="sanskrit">{custom ? "Your own pose" : sanskrit}</span>
         </button>
@@ -138,8 +235,12 @@ function PoseRow({ entry, pose, expanded, onToggle, onChange, menu }: {
           {entry.customCues.length > 0 && <span className="chip" title="Your cues"><Icon name="cue" size={13} />{entry.customCues.length}</span>}
           {entry.notes && <span className="chip" title="Notes"><Icon name="note" size={13} /></span>}
         </div>
-        <button className="icon-btn" onClick={onToggle} aria-label={expanded ? "Close details" : "Edit details"}><Icon name={expanded ? "chevronUp" : "chevronDown"} size={18} /></button>
-        <Menu items={menu} label="Pose actions" />
+        {!selecting && (
+          <>
+            <button className="icon-btn" onClick={onToggle} aria-label={expanded ? "Close details" : "Edit details"}><Icon name={expanded ? "chevronUp" : "chevronDown"} size={18} /></button>
+            <Menu items={menu} label="Pose actions" />
+          </>
+        )}
       </div>
 
       {expanded && (

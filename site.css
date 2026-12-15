@@ -219,3 +219,8 @@ em { font-family: var(--font-accent); font-weight: 500; color: var(--green-dk); 
 .doc td { padding: 11px 14px; border-top: 1px solid var(--border); vertical-align: top; }
 .doc .callout { padding: 16px 18px; border-radius: 16px; background: var(--green-tint); margin: 16px 0; }
 .doc .contact { padding: 18px 20px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); border: 1px solid var(--border); }
+
+/* Privacy Policy: turning Google Analytics on or off */
+.analytics-choice { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.analytics-choice[hidden] { display: none; }
+.doc h3[id] { scroll-margin-top: 90px; }

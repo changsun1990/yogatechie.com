@@ -7,4 +7,6 @@ export const firebaseConfig = {
   storageBucket: "yogageek.firebasestorage.app",
   messagingSenderId: "384033958600",
   appId: "1:384033958600:web:ed5bcbfbe55d7ee10753fd",
+  // The web stream of the Google Analytics property linked to the project
+  measurementId: "G-LJRRK5FHCM",
 };

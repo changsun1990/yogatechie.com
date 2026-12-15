@@ -9,6 +9,7 @@ import { PostRow, SharedSequenceCard } from "../../components/cards";
 import { Icon } from "../../components/Icon";
 import { PremiumBadge, usePremium } from "../../components/premium";
 import { EmptyState, Modal, Segmented, Spinner, useToast } from "../../components/ui";
+import { track } from "../../lib/analytics";
 import { ShareSequenceDialog } from "../sequences/ShareSequenceDialog";
 import type { Sequence } from "../../lib/models";
 
@@ -116,6 +117,7 @@ function NewPostDialog({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       const id = await createPost(user.uid, displayName || profile?.displayName || "Yoga Practitioner", title.trim(), content.trim());
+      track("create_post");
       onClose();
       navigate(`/community/posts/${id}`);
     } catch {

@@ -57,7 +57,7 @@ export function Layout() {
               <Icon name="sparkles" />
               <div>
                 <strong>Premium</strong>
-                <span>{billing.status === "trialing" ? "Free month" : "Active"}</span>
+                <span>{billing.beta ? "Beta access" : billing.status === "trialing" ? "Free month" : "Active"}</span>
               </div>
             </div>
           ) : (

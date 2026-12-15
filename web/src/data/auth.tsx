@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  createUserWithEmailAndPassword, FacebookAuthProvider, GoogleAuthProvider, OAuthProvider, onAuthStateChanged,
-  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut as firebaseSignOut, updateProfile, type User,
+  createUserWithEmailAndPassword, FacebookAuthProvider, getAdditionalUserInfo, GoogleAuthProvider, OAuthProvider, onAuthStateChanged,
+  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut as firebaseSignOut, updateProfile, type User, type UserCredential,
 } from "firebase/auth";
 import { httpsCallable } from "firebase/functions";
 import { auth, functions } from "../firebase";
+import { track } from "../lib/analytics";
 
 interface AuthState {
   user: User | null;
@@ -49,6 +50,11 @@ export function authErrorMessage(error: unknown): string {
   }
 }
 
+/** A popup can make a new account or open an existing one */
+function trackPopup(result: UserCredential, method: string) {
+  track(getAdditionalUserInfo(result)?.isNewUser ? "sign_up" : "login", { method });
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,11 +79,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     displayName,
     async signIn(email, password) {
       await signInWithEmailAndPassword(auth, email.trim(), password);
+      track("login", { method: "email" });
     },
     async signUp(email, password, name) {
       creatingAccount.current = true;
       try {
         const { user: created } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        track("sign_up", { method: "email" });
         // The account is already created, so it opens even if saving the name fails
         if (name.trim()) await updateProfile(created, { displayName: name.trim() }).catch(() => {});
         setUser(created);
@@ -88,19 +96,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     },
     async signInWithGoogle() {
-      await signInWithPopup(auth, new GoogleAuthProvider());
+      trackPopup(await signInWithPopup(auth, new GoogleAuthProvider()), "google");
     },
     async signInWithApple() {
       // The same Apple accounts as Sign in with Apple in the iPhone app
       const apple = new OAuthProvider("apple.com");
       apple.addScope("email");
       apple.addScope("name");
-      await signInWithPopup(auth, apple);
+      trackPopup(await signInWithPopup(auth, apple), "apple");
     },
     async signInWithFacebook() {
       const facebook = new FacebookAuthProvider();
       facebook.addScope("email");
-      await signInWithPopup(auth, facebook);
+      trackPopup(await signInWithPopup(auth, facebook), "facebook");
     },
     async sendPasswordReset(email) {
       await sendPasswordResetEmail(auth, email.trim());

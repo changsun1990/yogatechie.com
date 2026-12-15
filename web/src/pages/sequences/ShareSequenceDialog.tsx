@@ -5,6 +5,7 @@ import { useAuth, useUser } from "../../data/auth";
 import { useData } from "../../data/store";
 import { SequenceMeta } from "../../components/cards";
 import { Modal, Spinner, useToast } from "../../components/ui";
+import { track } from "../../lib/analytics";
 import type { Sequence } from "../../lib/models";
 
 /** Publishes a copy of a sequence to the community, with an optional note for others */
@@ -22,6 +23,7 @@ export function ShareSequenceDialog({ sequence, onClose }: { sequence: Sequence;
     setBusy(true);
     try {
       const id = await shareSequence(user.uid, displayName || profile?.displayName || "Yoga Practitioner", sequence, description);
+      track("share_sequence");
       toast.show("Shared with the community", "success");
       onClose();
       navigate(`/community/sequences/${id}`);

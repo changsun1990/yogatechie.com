@@ -7,6 +7,7 @@ import { Icon, type IconName } from "../../components/Icon";
 import { PoseImage } from "../../components/PoseImage";
 import { PremiumLocked, usePremium } from "../../components/premium";
 import { CueText, EmptyState, PageLoading } from "../../components/ui";
+import { track } from "../../lib/analytics";
 import { formatClock, formatDuration } from "../../lib/format";
 import { displayName, displaySanskrit, type Sequence } from "../../lib/models";
 import { Dropdown } from "./Dropdown";
@@ -35,7 +36,7 @@ export function PracticePage({ shared = false }: { shared?: boolean }) {
   }
 
   const section = params.get("section");
-  return <PracticeSession sequence={sequence} posesById={posesById} startSection={section !== null ? Number(section) : undefined} exitTo={shared ? `/community/sequences/${sequenceId}` : `/sequences/${sequenceId}`} />;
+  return <PracticeSession sequence={sequence} posesById={posesById} shared={shared} startSection={section !== null ? Number(section) : undefined} exitTo={shared ? `/community/sequences/${sequenceId}` : `/sequences/${sequenceId}`} />;
 }
 
 const VOICES: { value: PracticeVoice; label: string; detail: string; icon: IconName }[] = [
@@ -44,11 +45,12 @@ const VOICES: { value: PracticeVoice; label: string; detail: string; icon: IconN
   { value: "namesAndCues", label: "Names & cues", detail: "Says the name, then reads the cues", icon: "volume" },
 ];
 
-function PracticeSession({ sequence, posesById, startSection, exitTo }: { sequence: Sequence; posesById: ReturnType<typeof useData>["posesById"]; startSection?: number; exitTo: string }) {
+function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: { sequence: Sequence; posesById: ReturnType<typeof useData>["posesById"]; shared: boolean; startSection?: number; exitTo: string }) {
   const user = useUser();
   const navigate = useNavigate();
   const p = usePractice(sequence, posesById, startSection);
   const recorded = useRef(0);
+  const started = useRef(false);
 
   /** Adds the minutes practiced since the last time they were recorded to the profile */
   const recordMinutes = () => {
@@ -59,9 +61,18 @@ function PracticeSession({ sequence, posesById, startSection, exitTo }: { sequen
     }
   };
 
+  // Once, when practice first plays
+  useEffect(() => {
+    if (!p.playing || started.current) return;
+    started.current = true;
+    track("start_practice", { shared, voice: p.voice });
+  }, [p.playing]);
+
   // Only when practice completes
   useEffect(() => {
-    if (p.complete) recordMinutes();
+    if (!p.complete) return;
+    recordMinutes();
+    track("complete_practice", { shared, minutes: Math.round(p.elapsed / 60) });
   }, [p.complete]);
 
   const exit = () => {

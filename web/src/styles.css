@@ -229,6 +229,9 @@ em { font-family: var(--font-accent); }
 .search-field input { border: 0; background: transparent; outline: none; padding: 11px 0; flex: 1; min-width: 0; color: var(--ink); }
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
 .toolbar.compact { margin-bottom: 14px; }
+/* Search stays at hand while scrolling through poses */
+.toolbar.sticky { position: sticky; top: 0; z-index: 15; margin-top: -12px; padding: 12px 0; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); }
+.modal-body .toolbar.sticky { top: -8px; margin: -8px 0 6px; padding: 8px 0 10px; background: var(--card); backdrop-filter: none; }
 .results-count { color: var(--muted); font-weight: 700; font-size: 0.86rem; margin-bottom: 12px; }
 .toggle { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer; }
 .toggle input { width: 18px; height: 18px; accent-color: var(--green); }
@@ -272,6 +275,18 @@ em { font-family: var(--font-accent); }
 .toast { padding: 11px 18px; border-radius: 999px; background: var(--ink); color: var(--surface); font-weight: 700; font-size: 0.9rem; box-shadow: var(--shadow-lg); animation: rise 0.2s; max-width: 90vw; }
 .toast-success { background: var(--green-dk); color: #fff; }
 .toast-error { background: var(--danger); color: #fff; }
+
+/* ── Analytics notice ── */
+.analytics-notice {
+  position: fixed; z-index: 90; right: 24px; bottom: 24px; width: min(380px, calc(100vw - 32px));
+  display: flex; flex-direction: column; gap: 12px; padding: 16px 18px;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); animation: rise 0.2s;
+}
+.analytics-notice p { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--muted); }
+.analytics-notice strong { display: block; margin-bottom: 2px; font-size: 0.98rem; color: var(--ink); }
+.analytics-notice-actions { display: flex; justify-content: flex-end; gap: 8px; }
+/* Above the tab bar on phones */
+@media (max-width: 860px) { .analytics-notice { left: 16px; right: 16px; width: auto; bottom: calc(88px + env(safe-area-inset-bottom)); } }
 
 /* ── Auth ── */
 .auth-page { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -434,6 +449,10 @@ em { font-family: var(--font-accent); }
 .picker-row { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px solid var(--border); }
 .picker-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .picker-row-text strong { font-size: 0.95rem; }
+.template-options { display: flex; flex-direction: column; gap: 12px; }
+.template-option { display: flex; flex-direction: column; gap: 6px; }
+.template-option .muted { font-size: 0.86rem; }
+.pick-item.template-section { width: auto; margin-left: 22px; padding: 9px 13px; }
 .picker-count { margin-right: auto; font-size: 0.86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── My Sequences ── */
@@ -461,6 +480,9 @@ em { font-family: var(--font-accent); }
 .editor-status { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; font-weight: 600; margin-right: auto; }
 .editor-status .spinner-small { border-color: var(--green-tint); border-top-color: var(--green); }
 .editor-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* Save with something to save: darker than the other green buttons, so it never looks switched off */
+.btn-save { background: var(--green-dk); }
+.btn-save:hover:not(:disabled) { background: color-mix(in srgb, var(--green-dk) 82%, black); }
 .editor-details { padding: 22px 24px; margin-bottom: 22px; }
 .sequence-name-input { width: 100%; font-size: 1.7rem; font-weight: 800; border: 0; background: transparent; padding: 0; outline: none; }
 .sequence-description-input { width: 100%; margin-top: 10px; resize: vertical; }
@@ -498,7 +520,22 @@ em { font-family: var(--font-accent); }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 @media (max-width: 600px) { .detail-grid { grid-template-columns: 1fr; } }
 .section-empty { padding: 12px 8px; font-size: 0.9rem; }
-.add-pose-btn { margin-top: 8px; }
+.section-actions { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; }
+/* In place of the actions while selecting, the same height so nothing jumps */
+.section-hint { min-height: 32px; margin: 0 0 10px; padding: 6px 4px; font-size: 0.88rem; }
+/* Selecting several poses: the actions stay at the bottom of the screen while a long section scrolls past */
+.selection-bar {
+  position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px;
+  margin-top: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--green); background: var(--card); box-shadow: var(--shadow-lg);
+}
+@media (max-width: 860px) { .selection-bar { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+.selection-bar .toggle input { accent-color: var(--green-dk); }
+.selection-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* The bar sits low on the screen, so its menus open upwards */
+.selection-bar .menu-list { top: auto; bottom: calc(100% + 4px); }
+.pose-select { width: 26px; height: 40px; flex: none; display: grid; place-items: center; cursor: pointer; }
+.pose-select input { width: 18px; height: 18px; accent-color: var(--green-dk); }
+.pose-row.selected { border-color: var(--green); background: var(--green-tint); }
 .duration-input { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .duration-input input { width: 66px; padding: 8px 10px; text-align: center; }
 .duration-input span { font-size: 0.84rem; color: var(--muted); font-weight: 600; }
