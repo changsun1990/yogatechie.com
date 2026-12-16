@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -95,7 +95,7 @@ export function SectionEditor({
       onSelect: () => { onMovePoses(chosen, other.id); finish(`Moved ${poseCount(count)} to ${sectionLabel(other.name)}`); },
     })),
     {
-      label: "Flip photos", icon: "flip",
+      label: "Flip the poses", icon: "flip",
       onSelect: () => {
         onChange({ ...section, poses: section.poses.map((p) => (selected?.has(p.id) ? { ...p, mirrored: p.mirrored ? undefined : true } : p)) });
         finish(`Flipped ${poseCount(count)}`);
@@ -181,7 +181,7 @@ export function SectionEditor({
                   { label: "Move up", icon: "arrowUp", onSelect: () => onChange({ ...section, poses: arrayMove(section.poses, i, i - 1) }), disabled: i === 0 },
                   { label: "Move down", icon: "arrowDown", onSelect: () => onChange({ ...section, poses: arrayMove(section.poses, i, i + 1) }), disabled: i === section.poses.length - 1 },
                   { label: "Duplicate", icon: "copy", onSelect: () => onChange({ ...section, poses: [...section.poses.slice(0, i + 1), { ...entry, id: newId() }, ...section.poses.slice(i + 1)] }) },
-                  { label: entry.mirrored ? "Unflip photo" : "Flip photo", icon: "flip", onSelect: () => updateEntry(entry.id, { mirrored: entry.mirrored ? undefined : true }) },
+                  { label: entry.mirrored ? "Unflip the pose" : "Flip the pose", icon: "flip", onSelect: () => updateEntry(entry.id, { mirrored: entry.mirrored ? undefined : true }) },
                   ...otherSections.map((other) => ({ label: `Move to ${sectionLabel(other.name)}`, icon: "layers" as const, onSelect: () => onMovePoses([entry], other.id) })),
                   "divider",
                   { label: "Remove pose", icon: "trash", destructive: true, onSelect: () => onChange({ ...section, poses: section.poses.filter((p) => p.id !== entry.id) }) },
@@ -240,6 +240,10 @@ function PoseRow({ entry, pose, expanded, selected, onSelect, onToggle, onChange
   const reps = repetitionsOf(entry);
   // What's typed in Name while it has focus, so clearing it to type a new name doesn't bring the library name back
   const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  // Keeps the name only if it differs from the library pose's; poses the user made always keep theirs
+  const rename = (value: string) =>
+    onChange((current) => ({ ...current, customName: pose && (value.trim() === "" || value.trim() === pose.nameEnglish) ? undefined : value }));
 
   return (
     <li ref={setNodeRef} style={style} className={`pose-row ${expanded ? "expanded" : ""} ${isDragging ? "dragging" : ""} ${selected ? "selected" : ""}`}>
@@ -250,13 +254,30 @@ function PoseRow({ entry, pose, expanded, selected, onSelect, onToggle, onChange
           <button className="drag-handle" {...attributes} {...listeners} aria-label={`Drag to reorder ${name}`}><Icon name="grip" size={18} /></button>
         )}
         <PoseImage pose={pose} className="thumb" mirrored={entry.mirrored} />
-        <button className="pose-row-text" onClick={selecting ? onSelect : onToggle} aria-expanded={selecting ? undefined : expanded}>
+        {/* Tapping the name renames the pose in place; the rest opens its details, which the chevron also does */}
+        <div className="pose-row-text" onClick={selecting ? onSelect : onToggle}>
           <span className="pose-row-title">
-            <strong>{name}</strong>
+            {renaming ? (
+              <RenameInput
+                initial={name}
+                onDone={(value) => {
+                  setRenaming(false);
+                  // A pose the user made keeps its name rather than going blank
+                  if (value !== undefined && (value || pose)) rename(value);
+                }}
+              />
+            ) : selecting ? (
+              <strong>{name}</strong>
+            ) : (
+              <button className="pose-name" title="Rename" onClick={(e) => { e.stopPropagation(); setRenaming(true); }}>
+                <span>{name}</span>
+                <Icon name="pencil" size={13} />
+              </button>
+            )}
             {reps > 1 && <span className="reps-badge">×{reps}</span>}
           </span>
           <span className="sanskrit">{custom ? "Your own pose" : sanskrit}</span>
-        </button>
+        </div>
         <div className="pose-row-chips">
           {entry.duration !== undefined && <span className="chip"><Icon name="clock" size={13} />{formatDuration(entry.duration)}</span>}
           {entry.breath && <span className="chip" title={entry.breath}><Icon name="wind" size={13} /></span>}
@@ -282,10 +303,8 @@ function PoseRow({ entry, pose, expanded, selected, onSelect, onToggle, onChange
               <input
                 value={nameDraft ?? name}
                 onChange={(e) => {
-                  const value = e.target.value;
-                  setNameDraft(value);
-                  // Keeps the name only if it differs from the library pose's; poses the user made always keep theirs
-                  onChange((current) => ({ ...current, customName: pose && (value.trim() === "" || value.trim() === pose.nameEnglish) ? undefined : value }));
+                  setNameDraft(e.target.value);
+                  rename(e.target.value);
                 }}
                 onBlur={() => setNameDraft(null)}
               />
@@ -322,9 +341,9 @@ function PoseRow({ entry, pose, expanded, selected, onSelect, onToggle, onChange
             </div>
             <div className="field">
               <span className="field-label"><Icon name="flip" size={15} /> Direction</span>
-              <label className="toggle" title="Mirrors the photo so the pose faces the other way">
+              <label className="toggle" title="Turns the pose to face the other way">
                 <input type="checkbox" checked={!!entry.mirrored} onChange={(e) => onChange({ mirrored: e.target.checked || undefined })} />
-                <span>Flip photo</span>
+                <span>Flip the pose</span>
               </label>
             </div>
           </div>
@@ -346,5 +365,34 @@ function PoseRow({ entry, pose, expanded, selected, onSelect, onToggle, onChange
         </div>
       )}
     </li>
+  );
+}
+
+/** A pose's name, typed in place of its title: Enter or leaving it keeps the name, Escape keeps the old one */
+function RenameInput({ initial, onDone }: { initial: string; onDone: (name?: string) => void }) {
+  const [value, setValue] = useState(initial);
+  // Leaving the field after Enter or Escape doesn't finish a second time
+  const done = useRef(false);
+  const finish = (name?: string) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(name?.trim());
+  };
+
+  return (
+    <input
+      className="pose-name-input"
+      aria-label="Pose name"
+      autoFocus
+      value={value}
+      onFocus={(e) => e.currentTarget.select()}
+      onClick={(e) => e.stopPropagation()}
+      onChange={(e) => setValue(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") finish(value);
+        else if (e.key === "Escape") finish();
+      }}
+      onBlur={() => finish(value)}
+    />
   );
 }

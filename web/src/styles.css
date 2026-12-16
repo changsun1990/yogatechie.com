@@ -515,6 +515,15 @@ em { font-family: var(--font-accent); }
 .pose-row-text .sanskrit { font-size: 0.82rem; }
 .pose-row-title { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .pose-row-title strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pose-row-text { cursor: pointer; }
+.pose-row-title { align-self: stretch; }
+/* Tapping a pose's name renames it in place */
+.pose-name { display: inline-flex; align-items: center; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font-weight: 700; font-size: 0.97rem; text-align: left; cursor: text; }
+.pose-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pose-name:hover { color: var(--green-dk); }
+.pose-name svg { flex: none; color: var(--faint); opacity: 0; transition: opacity 0.15s; }
+.pose-name:hover svg, .pose-name:focus-visible svg { opacity: 1; }
+.pose-name-input { flex: 1; min-width: 0; font-weight: 700; font-size: 0.97rem; padding: 3px 8px; margin: -4px 0 -4px -8px; border: 1px solid var(--green); border-radius: var(--radius-sm); background: var(--card); outline: none; }
 /* How many times a pose, or rounds a section, repeats */
 .reps-badge { flex: none; display: inline-flex; align-items: center; padding: 1px 8px; border: 0; border-radius: 999px; background: var(--green-tint); color: var(--green-dk); font-weight: 800; font-size: 0.78rem; line-height: 1.5; }
 button.reps-badge { cursor: pointer; }
