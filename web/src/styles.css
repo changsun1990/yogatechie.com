@@ -712,6 +712,7 @@ button.reps-badge { cursor: pointer; }
 .beta-form { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); text-align: left; width: 100%; }
 .premium-status .beta-form { max-width: 360px; }
 .beta-form .field { margin-bottom: 0; }
+.beta-note { margin: 0 0 12px; font-size: 0.9rem; line-height: 1.5; }
 .beta-form .field-hint { margin: 8px 0 0; }
 .beta-row { display: flex; gap: 8px; }
 .beta-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 0.04em; }

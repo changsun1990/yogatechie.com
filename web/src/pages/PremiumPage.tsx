@@ -8,6 +8,7 @@ import { usePremium } from "../components/premium";
 import { Spinner, useToast } from "../components/ui";
 import { track } from "../lib/analytics";
 import { formatDate } from "../lib/format";
+import type { Billing } from "../lib/models";
 
 const FEATURES: { icon: IconName; title: string; detail: string }[] = [
   { icon: "sequences", title: "Build your own sequences", detail: "Design, organize and edit sequences for any class or practice — sections, durations, breath and your own cues." },
@@ -101,8 +102,8 @@ export function PremiumPage() {
             <Link className="btn btn-primary btn-lg" to={nextPath ?? "/sequences"}>{nextPath ? "Continue" : "Go to My Sequences"}</Link>
             {!billing.beta && <Link className="btn btn-ghost btn-lg" to="/profile">Manage subscription</Link>}
           </div>
-          {/* A subscriber who's been given a beta code can still use it */}
-          {betaCode && !billing.beta && <BetaCodeForm initialCode={betaCode} />}
+          {/* A subscriber who's been given a beta code can still use it, and needs to, or the subscription charges them */}
+          {betaCode && !billing.beta && <BetaCodeForm initialCode={betaCode} note={subscriberBetaNote(billing)} />}
         </div>
       </div>
     );
@@ -151,8 +152,17 @@ export function PremiumPage() {
   );
 }
 
+/** Tells a subscriber who opens a beta link what redeeming changes, since they already see Premium */
+function subscriberBetaNote(billing: Billing) {
+  const end = billing.status === "trialing" ? billing.trialEnd : billing.currentPeriodEnd;
+  const on = end ? ` on ${formatDate(end)}` : "";
+  if (billing.cancelAtPeriodEnd) return `Your Premium ends${on}. Redeem your beta code to keep it free after that.`;
+  if (billing.status === "trialing") return `Your free month becomes a paid subscription${on}. Redeem your beta code to keep Premium free instead, and you won't be charged.`;
+  return `Your subscription renews${on}. Redeem your beta code to get Premium free instead, and you won't be charged again.`;
+}
+
 /** For beta testers, who open a link with their single-use code: redeeming it turns on Premium free */
-function BetaCodeForm({ initialCode }: { initialCode: string }) {
+function BetaCodeForm({ initialCode, note }: { initialCode: string; note?: string }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const here = useLocation();
@@ -171,7 +181,7 @@ function BetaCodeForm({ initialCode }: { initialCode: string }) {
     try {
       await redeemBetaCode(entered);
       track("redeem_beta_code");
-      toast.show("Beta access is on. Thank you for testing YogaGeek!", "success");
+      toast.show(note ? "Beta access is on, and your subscription won't renew. Thank you for testing YogaGeek!" : "Beta access is on. Thank you for testing YogaGeek!", "success");
     } catch (failure) {
       console.error("[YogaGeek] Redeeming a beta code failed", failure);
       // The server explains a wrong or used code itself
@@ -185,6 +195,7 @@ function BetaCodeForm({ initialCode }: { initialCode: string }) {
 
   return (
     <form className="beta-form" onSubmit={redeem}>
+      {note && <p className="beta-note">{note}</p>}
       <div className="field">
         <label className="field-label" htmlFor="beta-code">Beta code</label>
         <div className="beta-row">
@@ -192,7 +203,7 @@ function BetaCodeForm({ initialCode }: { initialCode: string }) {
             id="beta-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="BETA-XXXX-XXXX"
             autoCapitalize="characters" autoComplete="off" spellCheck={false}
           />
-          <button className="btn btn-secondary" type="submit" disabled={busy || !code.trim()}>{busy && <Spinner small />}Redeem</button>
+          <button className={`btn ${note ? "btn-primary" : "btn-secondary"}`} type="submit" disabled={busy || !code.trim()}>{busy && <Spinner small />}Redeem</button>
         </div>
       </div>
       {error && <p className="field-hint error">{error}</p>}
