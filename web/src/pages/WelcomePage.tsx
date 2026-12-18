@@ -201,6 +201,7 @@ export function WelcomePage() {
 
       <footer className="lp-footer">
         <a className="lp-footer-iphone" href="/iphone.html">YogaGeek for iPhone <span className="soon-badge">Coming soon</span></a>
+        <a href="/poses/">Yoga pose library</a>
         <a href="/privacy.html">Privacy Policy</a>
         <a href="/terms.html">Terms of Service</a>
         <a href="/credits.html">Credits</a>

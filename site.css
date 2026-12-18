@@ -224,3 +224,68 @@ em { font-family: var(--font-accent); font-weight: 500; color: var(--green-dk); 
 .analytics-choice { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .analytics-choice[hidden] { display: none; }
 .doc h3[id] { scroll-margin-top: 90px; }
+
+/* ── Pose library (/poses/, written by web/scripts/pose-pages.mjs) ── */
+.library { padding-top: 12px; padding-bottom: 72px; }
+@media (max-width: 440px) { .nav-links a.hide-tiny { display: none; } }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 24px; font-size: 0.9rem; color: var(--muted); }
+.crumbs a { color: var(--muted); font-weight: 700; text-decoration: none; }
+.crumbs a:hover { color: var(--ink); }
+.crumbs [aria-current] { color: var(--ink); font-weight: 700; }
+
+.pose-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 44px; align-items: center; margin-bottom: 48px; }
+.pose-photo { width: 100%; height: auto; border-radius: 24px; background: var(--card); box-shadow: var(--shadow); }
+.pose-hero h1 { font-size: clamp(2.1rem, 4.5vw, 3.1rem); margin-bottom: 10px; }
+.pose-sanskrit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 16px; color: var(--muted); }
+.pose-sanskrit em { font-size: 1.35rem; }
+.listen { border: 1px solid var(--border); background: var(--card); color: var(--green-dk); border-radius: 999px; padding: 3px 12px; font: inherit; font-size: 0.85rem; font-weight: 800; cursor: pointer; }
+.listen:hover { border-color: var(--green); }
+.pose-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.pose-tags a { padding: 4px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--ink); font-size: 0.85rem; font-weight: 700; text-decoration: none; }
+.pose-tags a:hover { border-color: var(--green); }
+.pose-tags .tag-level { background: var(--green-tint); border-color: transparent; color: var(--green-deep); }
+.pose-hero .lead { margin-bottom: 26px; }
+.pose-hero .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 860px) { .pose-hero { grid-template-columns: 1fr; gap: 26px; } .pose-hero .btn { white-space: normal; text-align: center; } }
+
+.pose-body { max-width: 760px; }
+.pose-body section { margin-bottom: 40px; }
+.pose-body h2 { font-size: 1.6rem; margin-bottom: 12px; }
+.pose-body h3 { font-size: 1.1rem; margin: 22px 0 6px; }
+.pose-body p { color: color-mix(in srgb, var(--ink) 88%, transparent); }
+.section-note { color: var(--muted) !important; margin-bottom: 14px; }
+.cue-list { counter-reset: cue; list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cue-list li { counter-increment: cue; position: relative; padding: 14px 18px 14px 58px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; }
+.cue-list li::before { content: counter(cue); position: absolute; left: 16px; top: 12px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--green-tint); color: var(--green-deep); font-weight: 800; font-size: 0.9rem; }
+.muscle-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.muscle-list li { padding: 4px 12px; border-radius: 999px; background: var(--sand); font-size: 0.88rem; font-weight: 700; }
+.variation-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.variation-list a { font-weight: 700; }
+
+.library-cta { margin: 8px 0 48px; padding: 30px; border-radius: 24px; background: var(--green-tint); }
+.library-cta h2 { font-size: 1.6rem; margin-bottom: 8px; }
+.library-cta p { max-width: 620px; margin-bottom: 20px; }
+
+.library-head { max-width: 760px; margin-bottom: 24px; }
+.library-head h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); margin-bottom: 12px; }
+.library-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.library-filters a { padding: 6px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--ink); font-size: 0.9rem; font-weight: 700; text-decoration: none; }
+.library-filters a:hover { border-color: var(--green); }
+.library-filters a[aria-current] { background: var(--green); border-color: var(--green); color: #fff; }
+.library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 48px; }
+.library-card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; color: var(--ink); text-decoration: none; box-shadow: var(--shadow); transition: transform 0.15s; }
+.library-card:hover { transform: translateY(-2px); }
+.library-card img { width: 100%; height: auto; aspect-ratio: 320 / 175; object-fit: cover; background: var(--sand); }
+.library-card span { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 14px; }
+.library-card i { font-family: var(--font-accent); color: var(--muted); font-size: 0.9rem; }
+.library-card small { color: var(--green-dk); font-weight: 800; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 4px; }
+.library-related h2 { font-size: 1.6rem; margin-bottom: 16px; }
+@media (max-width: 520px) { .library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .library-card span { padding: 10px; } .library-cta { padding: 22px; } }
+
+/* The Google Analytics notice, as in the app (site-analytics.js) */
+.analytics-notice { position: fixed; z-index: 90; right: 24px; bottom: 24px; width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-lg); }
+.analytics-notice p { margin: 0; font-size: 0.9rem; line-height: 1.5; color: var(--muted); }
+.analytics-notice strong { display: block; margin-bottom: 2px; font-size: 0.98rem; color: var(--ink); }
+.analytics-notice-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.btn-tiny { min-height: 34px; padding: 0 14px; font-size: 0.85rem; }
+@media (max-width: 640px) { .analytics-notice { left: 16px; right: 16px; bottom: 16px; width: auto; } }
