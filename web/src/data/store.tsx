@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc, where } from "firebase/firestore";
 import { db } from "../firebase";
+import { adSourceForSignup } from "../lib/adSource";
 import {
   initialProfileData, parseBilling, parsePose, parsePost, parseProfile, parseSequence, parseSharedSequence,
   DEFAULT_GROUP, type Billing, type Pose, type Post, type Sequence, type SharedSequence, type UserProfile,
@@ -59,8 +60,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (snapshot.exists()) {
           setProfile(parseProfile(snapshot.data()));
         } else if (!snapshot.metadata.fromCache) {
-          // First sign-in (only once the server confirms there's no profile, so a real one is never overwritten)
-          setDoc(doc(db, "users", uid), initialProfileData(displayName || "Yoga Practitioner"), { merge: true })
+          // First sign-in (only once the server confirms there's no profile, so a real one is never overwritten),
+          // with the ad that brought them, if one did
+          const signupSource = adSourceForSignup();
+          const data = { ...initialProfileData(displayName || "Yoga Practitioner"), ...(signupSource && { signupSource }) };
+          setDoc(doc(db, "users", uid), data, { merge: true })
             .catch((error) => console.error("[YogaGeek] Saving the new profile failed", error));
         }
       }, (error) => console.error("[YogaGeek] Profile listener failed", error)),
