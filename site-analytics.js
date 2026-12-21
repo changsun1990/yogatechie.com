@@ -60,3 +60,21 @@
   if (current === "allowed") load();
   else if (current !== "declined") ask();
 })();
+
+// Which ad or tagged link brought a visitor, from the utm_ tags on the address they landed on, kept in this browser
+// so a sign-up in the app is tied to it (ad sitelinks land on these pages). Needs no consent, like the app's.
+// Mirrors rememberAdSource in web/src/lib/adSource.ts.
+(function () {
+  var params = new URLSearchParams(location.search);
+  if (!params.get("utm_source")) return;
+  var stored = { landedAt: Date.now() };
+  ["source", "medium", "campaign", "content", "term"].forEach(function (field) {
+    var value = (params.get("utm_" + field) || "").trim();
+    if (value) stored[field] = value.slice(0, 100);
+  });
+  try {
+    localStorage.setItem("yogageek.adSource", JSON.stringify(stored));
+  } catch (e) {
+    // Without storage, a sign-up from this visit just isn't tied to the ad
+  }
+})();
