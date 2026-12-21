@@ -206,6 +206,7 @@ export function WelcomePage() {
         <a href="/terms.html">Terms of Service</a>
         <a href="/credits.html">Credits</a>
         <a href="mailto:support@yogatechie.com">Support</a>
+        <p className="lp-footer-company">&copy; 2026 YogaGeek LLC. All rights reserved.</p>
       </footer>
     </div>
   );
