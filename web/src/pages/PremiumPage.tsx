@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { redeemBetaCode, startCheckout } from "../data/api";
+import { openBillingPortal, redeemBetaCode, startCheckout } from "../data/api";
 import { useAuth } from "../data/auth";
 import { useData } from "../data/store";
 import { Icon, type IconName } from "../components/Icon";
@@ -67,6 +67,18 @@ export function PremiumPage() {
     }
   }
 
+  /** Stripe's billing page, where a free month that started without a card gets one */
+  async function addCard() {
+    setBusy(true);
+    try {
+      location.assign(await openBillingPortal());
+    } catch (error) {
+      console.error("[YogaGeek] Opening the billing page failed", error);
+      toast.show("Couldn't open your billing details. Please try again in a moment.", "error");
+      setBusy(false);
+    }
+  }
+
   if (checkout === "success" && !isPremium) {
     return (
       <div className="page premium-page">
@@ -89,6 +101,7 @@ export function PremiumPage() {
   }
 
   if (isPremium) {
+    const needsCard = !billing.beta && billing.status === "trialing" && !billing.hasPaymentMethod && !billing.cancelAtPeriodEnd;
     return (
       <div className="page premium-page">
         <div className="premium-status card">
@@ -96,11 +109,15 @@ export function PremiumPage() {
           <h1>{billing.beta ? "You're a beta tester" : "You're Premium"}</h1>
           <p className="muted">
             {billing.beta ? "Premium is free for you while you help test YogaGeek. Thank you!"
-              : billing.status === "trialing" && billing.trialEnd ? `Your free month runs until ${formatDate(billing.trialEnd)}.` : "Everything in YogaGeek is unlocked."}
+              : billing.status === "trialing" && billing.trialEnd
+                ? `Your free month runs until ${formatDate(billing.trialEnd)}.${needsCard ? " Add a card before then to keep Premium for $4.99/month." : ""}`
+                : "Everything in YogaGeek is unlocked."}
           </p>
           <div className="hero-actions center">
             <Link className="btn btn-primary btn-lg" to={nextPath ?? "/sequences"}>{nextPath ? "Continue" : "Go to My Sequences"}</Link>
-            {!billing.beta && <Link className="btn btn-ghost btn-lg" to="/profile">Manage subscription</Link>}
+            {needsCard ? (
+              <button className="btn btn-ghost btn-lg" onClick={addCard} disabled={busy}>{busy && <Spinner small />}Add a card</button>
+            ) : !billing.beta && <Link className="btn btn-ghost btn-lg" to="/profile">Manage subscription</Link>}
           </div>
           {/* A subscriber who's been given a beta code can still use it, and needs to, or the subscription charges them */}
           {betaCode && !billing.beta && <BetaCodeForm initialCode={betaCode} note={subscriberBetaNote(billing)} />}
@@ -132,6 +149,7 @@ export function PremiumPage() {
           <div className="price"><strong>$4.99</strong><span>/ month</span></div>
           {trialAvailable && <p className="trial-line"><Icon name="check" size={16} />30 days free, then $4.99/month</p>}
           <ul className="plan-points">
+            {trialAvailable && <li><Icon name="check" size={16} />No card needed to start</li>}
             <li><Icon name="check" size={16} />Cancel anytime</li>
           </ul>
           <button className="btn btn-primary btn-lg btn-block" onClick={subscribe} disabled={busy}>
@@ -139,7 +157,7 @@ export function PremiumPage() {
           </button>
           <p className="fine-print">
             {trialAvailable
-              ? "You won't be charged today. After 30 days, your subscription renews automatically at $4.99/month until you cancel. Cancel before the trial ends and you won't be charged."
+              ? "No card needed to start. To keep Premium after 30 days, add a card before your free month ends; it then renews at $4.99/month until you cancel. Without a card, Premium simply ends and you're never charged."
               : "Renews automatically at $4.99/month until you cancel."}
             {!user && " First, you'll create a free YogaGeek account."}
             {" "}Payments are handled securely by Stripe. By subscribing you agree to the <a href="/terms.html#subscriptions">Terms of Service</a> and <a href="/privacy.html">Privacy Policy</a>.
@@ -156,7 +174,8 @@ export function PremiumPage() {
 function subscriberBetaNote(billing: Billing) {
   const end = billing.status === "trialing" ? billing.trialEnd : billing.currentPeriodEnd;
   const on = end ? ` on ${formatDate(end)}` : "";
-  if (billing.cancelAtPeriodEnd) return `Your Premium ends${on}. Redeem your beta code to keep it free after that.`;
+  // A free month without a card ends by itself, like a cancelled one
+  if (billing.cancelAtPeriodEnd || (billing.status === "trialing" && !billing.hasPaymentMethod)) return `Your Premium ends${on}. Redeem your beta code to keep it free after that.`;
   if (billing.status === "trialing") return `Your free month becomes a paid subscription${on}. Redeem your beta code to keep Premium free instead, and you won't be charged.`;
   return `Your subscription renews${on}. Redeem your beta code to get Premium free instead, and you won't be charged again.`;
 }

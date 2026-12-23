@@ -53,7 +53,10 @@ export function ProfilePage() {
   const subscriptionLine = (() => {
     if (!isPremium) return "Build sequences, practice them, and open community sequences.";
     if (billing.beta) return "Free beta access. Thank you for testing YogaGeek!";
-    if (billing.status === "trialing" && billing.trialEnd) return `Free month ends ${formatDate(billing.trialEnd)}${billing.cancelAtPeriodEnd ? " — won't renew" : ", then $4.99/month"}`;
+    if (billing.status === "trialing" && billing.trialEnd) {
+      const after = billing.cancelAtPeriodEnd ? " — won't renew" : billing.hasPaymentMethod ? ", then $4.99/month" : ". Add a card in Manage to keep Premium.";
+      return `Free month ends ${formatDate(billing.trialEnd)}${after}`;
+    }
     if (billing.cancelAtPeriodEnd && billing.currentPeriodEnd) return `Ends ${formatDate(billing.currentPeriodEnd)} — won't renew`;
     if (billing.status === "past_due") return "Payment didn't go through. Update your card to keep Premium.";
     if (billing.currentPeriodEnd) return `Renews ${formatDate(billing.currentPeriodEnd)}`;

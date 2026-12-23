@@ -435,6 +435,8 @@ export interface Billing {
   beta: boolean;
   status: string;
   trialUsed: boolean;
+  /** A card to charge when the free month ends; without one, Premium ends then */
+  hasPaymentMethod: boolean;
   cancelAtPeriodEnd: boolean;
   currentPeriodEnd?: Date;
   trialEnd?: Date;
@@ -446,6 +448,8 @@ export function parseBilling(data: DocumentData | undefined): Billing {
     beta: data?.beta === true,
     status: asString(data?.status, "none"),
     trialUsed: data?.trialUsed === true,
+    // Subscriptions from before the card-free trial all started with a card and weren't marked
+    hasPaymentMethod: data?.hasPaymentMethod !== false,
     cancelAtPeriodEnd: data?.cancelAtPeriodEnd === true,
     ...(data?.currentPeriodEnd instanceof Timestamp ? { currentPeriodEnd: data.currentPeriodEnd.toDate() } : {}),
     ...(data?.trialEnd instanceof Timestamp ? { trialEnd: data.trialEnd.toDate() } : {}),
