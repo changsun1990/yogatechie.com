@@ -40,3 +40,12 @@ export function adSourceForSignup(): (Tags & { landedAt: Timestamp }) | undefine
     return undefined;
   }
 }
+
+/** The browser's time zone, as in "America/Chicago", saved with a new account to tell roughly where sign-ups come from */
+export function timeZoneForSignup(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}

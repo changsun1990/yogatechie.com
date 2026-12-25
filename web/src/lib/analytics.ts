@@ -94,7 +94,7 @@ function pageTitle(path: string) {
     case "": return "Home";
     case "explore": return "Explore";
     case "poses": return "Pose";
-    case "sequences": return second ? "Sequence editor" : "My Sequences";
+    case "sequences": return second === "guided" ? "Guided creation" : second ? "Sequence editor" : "My Sequences";
     case "practice": return "Practice";
     case "community": return second === "sequences" ? "Community sequence" : second === "posts" ? "Discussion" : "Community";
     case "premium": return "Premium";

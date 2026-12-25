@@ -43,9 +43,13 @@ export function NewSequenceDialog({ group = DEFAULT_GROUP, onClose }: { group?: 
   }
 
   const options: { icon: IconName; title: string; detail: string; onSelect: () => void; disabled?: boolean }[] = [
+    {
+      icon: "wand", title: "Guided creation", detail: "Let YogaGeek guide you step by step, by category or peak pose",
+      onSelect: () => { onClose(); navigate("/sequences/guided", { state: { group } }); },
+    },
     { icon: "pencil", title: "Build from scratch", detail: "Create your own sections and add poses", onSelect: () => open(newSequence(group)) },
-    { icon: "template", title: "From a template", detail: templates.length ? "Start from one of your saved templates" : "Save a sequence as a template to use it here", onSelect: () => setStep("template"), disabled: !templates.length },
     { icon: "copy", title: "Copy an existing sequence", detail: regular.length ? "Start with everything from one of your sequences" : "You don't have any sequences yet", onSelect: () => setStep("copy"), disabled: !regular.length },
+    { icon: "template", title: "From a template", detail: templates.length ? "Start from one of your saved templates" : "Save a sequence as a template in My Sequences to start new ones from it", onSelect: () => setStep("template"), disabled: !templates.length },
   ];
 
   return (
@@ -56,7 +60,7 @@ export function NewSequenceDialog({ group = DEFAULT_GROUP, onClose }: { group?: 
           <button key={option.title} className="option-card" onClick={option.onSelect} disabled={option.disabled}>
             <span className="option-icon"><Icon name={option.icon} /></span>
             <span>
-              <strong>{option.title}</strong>
+              <strong>{option.title}{option.disabled && <span className="soon-badge">None yet</span>}</strong>
               <span className="muted">{option.detail}</span>
             </span>
             <Icon name="chevronRight" className="muted" />

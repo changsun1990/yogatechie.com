@@ -44,7 +44,7 @@ const FAQ: { question: string; answer: ReactNode; id?: string }[] = [
   },
   { question: "Do I need an account to look around?", answer: "No. You can start exploring the pose library right away. A free account opens every pose and the community discussions." },
   { question: "What's free, and what's Premium?", answer: "Exploring the pose library (names, pronunciation, cues, alignment and variations) and community discussions are free with an account. Building and practicing your own sequences, and opening the sequences others share, are part of Premium." },
-  { question: "How does the free month work?", answer: "Start Premium and your first 30 days are free. You'll add a card when you start, but you won't be charged until the trial ends. Cancel anytime during the trial from your Profile and you won't pay anything. The free month is available once per account." },
+  { question: "How does the free month work?", answer: "Start Premium and your first 30 days are free, with no card needed. To keep Premium after that, add a card before the month ends and it renews at $4.99/month until you cancel. Without a card, Premium simply ends and you're never charged. The free month is available once per account." },
   { question: "Is YogaGeek a substitute for a yoga teacher?", answer: "No. YogaGeek is designed mainly for yoga instructors and learners, as a tool for learning poses and planning classes and practice. Yoga carries a risk of injury, so check with a doctor or a yoga instructor before starting a new practice, especially if you have a health condition." },
 ];
 
@@ -92,8 +92,7 @@ export function WelcomePage() {
         </button>
         <h1>Design your perfect <em>yoga flow</em></h1>
         <p className="lp-lead">
-          Learn {count} poses with Sanskrit pronunciation and teaching cues, build sequences section by section,
-          and practice them with guided timers and a calm voice, for your own mat or the classes you teach.
+          Learn {count} poses with Sanskrit pronunciation, build your own sequences, and practice with a calm guiding voice.
         </p>
         <div className="hero-actions center">
           <Link className="btn btn-primary btn-lg" to="/explore"><Icon name="explore" />Start exploring poses</Link>

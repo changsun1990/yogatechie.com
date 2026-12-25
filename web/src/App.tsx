@@ -13,6 +13,7 @@ import { ExplorePage } from "./pages/ExplorePage";
 import { PoseDetailPage } from "./pages/PoseDetailPage";
 import { SequencesPage } from "./pages/sequences/SequencesPage";
 import { SequenceEditorPage } from "./pages/sequences/SequenceEditorPage";
+import { GuidedBuilderPage } from "./pages/sequences/GuidedBuilderPage";
 import { PracticePage } from "./pages/practice/PracticePage";
 import { CommunityPage } from "./pages/community/CommunityPage";
 import { SharedSequencePage } from "./pages/community/SharedSequencePage";
@@ -102,6 +103,7 @@ const router = createHashRouter([
                 children: [
                   { path: "/sequences", element: <SequencesPage /> },
                   { path: "/sequences/new", element: <SequenceEditorPage /> },
+                  { path: "/sequences/guided", element: <GuidedBuilderPage /> },
                   { path: "/sequences/:sequenceId", element: <SequenceEditorPage /> },
                 ],
               },
