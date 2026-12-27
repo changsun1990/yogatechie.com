@@ -61,17 +61,25 @@
   else if (current !== "declined") ask();
 })();
 
-// Which ad or tagged link brought a visitor, from the utm_ tags on the address they landed on, kept in this browser
-// so a sign-up in the app is tied to it (ad sitelinks land on these pages). Needs no consent, like the app's.
-// Mirrors rememberAdSource in web/src/lib/adSource.ts.
+// Which ad or tagged link brought a visitor, from the utm_ tags on the address they landed on and the click ID Google
+// adds to its ad links, kept in this browser so a sign-up in the app is tied to it (ad sitelinks land on these pages).
+// Needs no consent, like the app's. Mirrors rememberAdSource in web/src/lib/adSource.ts.
 (function () {
   var params = new URLSearchParams(location.search);
-  if (!params.get("utm_source")) return;
+  var gclid = (params.get("gclid") || "").trim();
+  var clickId = /^[\w-]{10,200}$/.test(gclid) ? gclid : "";
+  if (!params.get("utm_source") && !clickId) return;
   var stored = { landedAt: Date.now() };
   ["source", "medium", "campaign", "content", "term"].forEach(function (field) {
     var value = (params.get("utm_" + field) || "").trim();
     if (value) stored[field] = value.slice(0, 100);
   });
+  if (clickId) {
+    stored.gclid = clickId;
+    // Sitelinks arrive with the click ID but no tags
+    stored.source = stored.source || "google";
+    stored.medium = stored.medium || "cpc";
+  }
   try {
     localStorage.setItem("yogageek.adSource", JSON.stringify(stored));
   } catch (e) {

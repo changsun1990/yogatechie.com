@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { NavLink, Outlet, Link } from "react-router-dom";
+import type { CSSProperties, ReactNode } from "react";
+import { NavLink, Outlet, Link, matchPath, useLocation } from "react-router-dom";
 import { useAuth } from "../data/auth";
 import { useData } from "../data/store";
 import { useAccountLinks } from "./guest";
@@ -11,7 +11,7 @@ const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/explore", label: "Explore", icon: "explore" },
   { to: "/sequences", label: "My Sequences", icon: "sequences" },
   { to: "/community", label: "Community", icon: "community" },
-  { to: "/profile", label: "Profile", icon: "user" },
+  { to: "/profile", label: "Profile", icon: "profile" },
 ];
 
 /** Sidebar on wide screens, tab bar along the bottom on phones, like the app */
@@ -20,8 +20,11 @@ export function Layout() {
   const { isPremium, billing } = useData();
   const links = useAccountLinks();
   // Guests have no profile yet; the last tab signs in instead (in the sidebar, it comes after the iPhone app)
-  const signIn: (typeof TABS)[number] = { to: links.signIn, label: "Sign in", icon: "user" };
+  const signIn: (typeof TABS)[number] = { to: links.signIn, label: "Sign in", icon: "profile" };
   const tabs = user ? TABS : [...TABS.filter((tab) => tab.to !== "/profile"), signIn];
+  // The tab bar's sage pill glides to the open tab, as in the app
+  const { pathname } = useLocation();
+  const activeTab = tabs.findIndex((tab) => matchPath({ path: tab.to.split("?")[0], end: tab.end ?? false }, pathname));
   const sidebarLink = (tab: (typeof TABS)[number]) => (
     <NavLink key={tab.to} to={tab.to} end={tab.end} className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}>
       <Icon name={tab.icon} />
@@ -82,7 +85,8 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <nav className="tab-bar">
+      <nav className="tab-bar" style={{ "--tabs": tabs.length, "--active-tab": activeTab } as CSSProperties}>
+        {activeTab >= 0 && <span className="tab-pill" aria-hidden="true" />}
         {tabs.map((tab) => (
           <NavLink key={tab.to} to={tab.to} end={tab.end} className={({ isActive }) => `tab ${isActive ? "active" : ""}`}>
             <Icon name={tab.icon} size={22} />
