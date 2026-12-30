@@ -107,4 +107,6 @@ for (const pose of poses) {
   }
 }
 console.log(`Copied ${copied} photos to poses/images/` + (failed.length ? `; couldn't copy ${failed.length}:\n  ${failed.join("\n  ")}` : ""));
+// New poses need a 3D version too
+await import("./check-3d-poses.mjs");
 process.exit(failed.length ? 1 : 0);

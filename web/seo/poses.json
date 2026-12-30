@@ -324,8 +324,7 @@
   ],
   "categories": [
    "Restorative",
-   "Forward Bend",
-   "Core"
+   "Forward Bend"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fwind-relieving-pose_v2.png?alt=media"
@@ -438,9 +437,7 @@
    "Puppy Pose (Uttana Shishosana)"
   ],
   "categories": [
-   "Standing",
-   "Forward Bend",
-   "Restorative"
+   "Forward Bend"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2FBent-Knee-Downward-Dog.png?alt=media"
@@ -1205,8 +1202,7 @@
   "categories": [
    "Seated",
    "Hip Opener",
-   "Bind",
-   "Balance"
+   "Bind"
   ],
   "difficulty": "Advanced",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fbound-lotus-pose-baddha-padmasana_v1.png?alt=media"
@@ -1413,7 +1409,6 @@
    "Standing",
    "Twist",
    "Bind",
-   "Balance",
    "Hip Opener"
   ],
   "difficulty": "Advanced",
@@ -1492,7 +1487,6 @@
    "Bind",
    "Forward Bend",
    "Hip Opener",
-   "Balance",
    "Twist",
    "Chest"
   ],
@@ -1686,9 +1680,7 @@
   ],
   "categories": [
    "Backbend",
-   "Chest",
-   "Core",
-   "Standing"
+   "Chest"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fcamel-pose-with-blocks.png?alt=media"
@@ -1760,7 +1752,6 @@
    "Tiger Pose (Vyaghrasana)"
   ],
   "categories": [
-   "Core",
    "Backbend",
    "Forward Bend"
   ],
@@ -2252,8 +2243,7 @@
   "categories": [
    "Seated",
    "Hip Opener",
-   "Chest",
-   "Core"
+   "Chest"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2FSeated-Eagle-Pose.png?alt=media"
@@ -2327,7 +2317,7 @@
   "categories": [
    "Arm Balance"
   ],
-  "difficulty": "Advanced",
+  "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fcrow-pose_v2.png?alt=media"
  },
  {
@@ -2361,8 +2351,8 @@
    "Revolved Dancer's Pose (Parivrtta Natarajasana)"
   ],
   "categories": [
-   "Standing",
    "Balance",
+   "Standing",
    "Backbend"
   ],
   "difficulty": "Intermediate",
@@ -2475,7 +2465,6 @@
   "categories": [
    "Inversion",
    "Core",
-   "Balance",
    "Chest"
   ],
   "difficulty": "Intermediate",
@@ -2593,8 +2582,7 @@
   ],
   "categories": [
    "Standing",
-   "Hip Opener",
-   "Core"
+   "Hip Opener"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fdynamic-side-lunge.png?alt=media"
@@ -2775,10 +2763,10 @@
   "engagement": "Press forearms together, lift elbows, draw navel to spine, hug inner thighs.",
   "correction": "Keep the chest open and lifted rather than rounding the upper back. Ensure hips are squared forward and not twisting.",
   "muscles": [
-   "Arms",
+   "Legs",
    "Shoulders",
    "Upper Back",
-   "Legs",
+   "Arms",
    "Core"
   ],
   "variations": [
@@ -2788,8 +2776,8 @@
    "Eagle legs only"
   ],
   "categories": [
-   "Standing",
-   "Balance"
+   "Balance",
+   "Standing"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Feagle-pose.png?alt=media"
@@ -2883,8 +2871,8 @@
   "correction": "Avoid rounding the back or collapsing the chest; ensure both hips remain level and grounded, preventing one sit bone from lifting.",
   "muscles": [
    "Spine",
+   "Obliques",
    "Shoulders",
-   "Core",
    "Hips"
   ],
   "variations": [
@@ -3083,8 +3071,8 @@
    "Hand-to-Big-Toe (Utthita Hasta Padangusthasana A)"
   ],
   "categories": [
-   "Standing",
    "Balance",
+   "Standing",
    "Hip Opener"
   ],
   "difficulty": "Intermediate",
@@ -3121,8 +3109,8 @@
    "Hand to Big Toe Pose (Utthita Hasta Padangusthasana A)"
   ],
   "categories": [
-   "Standing",
    "Balance",
+   "Standing",
    "Core"
   ],
   "difficulty": "Intermediate",
@@ -3157,8 +3145,8 @@
    "Keep the lifted knee bent and hold the shin or knee"
   ],
   "categories": [
-   "Standing",
    "Balance",
+   "Standing",
    "Core"
   ],
   "difficulty": "Advanced",
@@ -3201,7 +3189,7 @@
    "Standing",
    "Hip Opener"
   ],
-  "difficulty": "Intermediate",
+  "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fextended-side-angle.png?alt=media"
  },
  {
@@ -3414,10 +3402,10 @@
   "engagement": "Engage core and glutes to lift the chest and support the lower back.",
   "correction": "Avoid collapsing into the neck; ensure sternum is lifted and head is gently resting, not bearing weight.",
   "muscles": [
-   "Core",
+   "Chest",
+   "Upper Back",
    "Neck",
-   "Back",
-   "Chest"
+   "Core"
   ],
   "variations": [
    "Supported Fish Pose (with block)",
@@ -3463,8 +3451,7 @@
    "Holding a block between hands"
   ],
   "categories": [
-   "Standing",
-   "Balance"
+   "Standing"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Ffive-pointed-star-pose_v2.png?alt=media"
@@ -3542,8 +3529,7 @@
    "Backbend",
    "Balance",
    "Hip Opener",
-   "Chest",
-   "Core"
+   "Chest"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fflip-the-dog_v3.png?alt=media"
@@ -4083,7 +4069,6 @@
    "Backbend",
    "Chest",
    "Hip Opener",
-   "Core",
    "Inversion"
   ],
   "difficulty": "Advanced",
@@ -4468,8 +4453,7 @@
   "categories": [
    "Twist",
    "Standing",
-   "Bind",
-   "Balance"
+   "Bind"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fhalf-bind-revolved-triangle-pose-fix.png?alt=media"
@@ -4533,11 +4517,11 @@
   "engagement": "Engage core to protect lower back. Lift through the sternum. Squeeze glutes to push hips forward. Open chest.",
   "correction": "Avoid collapsing into the lower back. Ensure hips stay forward, not sinking back. Keep neck long, avoid crunching it.",
   "muscles": [
-   "Core",
-   "Back",
    "Quadriceps",
+   "Chest",
    "Shoulders",
-   "Chest"
+   "Back",
+   "Core"
   ],
   "variations": [
    "Camel Pose (Ustrasana)",
@@ -4656,8 +4640,7 @@
   "categories": [
    "Arm Balance",
    "Inversion",
-   "Core",
-   "Standing"
+   "Core"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2FL-Shaped-Handstand-at-Wall.png?alt=media"
@@ -5844,8 +5827,8 @@
    "Reclined Big Toe Pose I (Supta Padangusthasana I)"
   ],
   "categories": [
-   "Standing",
    "Balance",
+   "Standing",
    "Hip Opener"
   ],
   "difficulty": "Intermediate",
@@ -6185,7 +6168,6 @@
   "categories": [
    "Seated",
    "Hip Opener",
-   "Balance",
    "Core"
   ],
   "difficulty": "Intermediate",
@@ -6225,8 +6207,7 @@
   "categories": [
    "Standing",
    "Balance",
-   "Hip Opener",
-   "Core"
+   "Hip Opener"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fcrescent-lunge-pose.png?alt=media"
@@ -6305,7 +6286,6 @@
    "Standing",
    "Forward Bend",
    "Hip Opener",
-   "Balance",
    "Bind"
   ],
   "difficulty": "Intermediate",
@@ -6343,9 +6323,7 @@
   ],
   "categories": [
    "Backbend",
-   "Chest",
-   "Core",
-   "Standing"
+   "Chest"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2FInterlaced-Hands-Bridge-Pose.png?alt=media"
@@ -6535,7 +6513,6 @@
   ],
   "categories": [
    "Core",
-   "Standing",
    "Balance"
   ],
   "difficulty": "Intermediate",
@@ -6898,10 +6875,10 @@
   "engagement": "Engage the glutes, hamstrings, and erector spinae muscles to lift both the legs and the upper body simultaneously.",
   "correction": "Avoid crunching the neck or over-arching the lower back; ensure the lift comes from the entire back of the body with control, rather than forcing the lift with momentum.",
   "muscles": [
-   "Core",
    "Back",
    "Glutes",
    "Hamstrings",
+   "Core",
    "Shoulders"
   ],
   "variations": [
@@ -6914,7 +6891,7 @@
    "Backbend",
    "Prone"
   ],
-  "difficulty": "Intermediate",
+  "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Flocust-pose.png?alt=media"
  },
  {
@@ -6936,11 +6913,11 @@
   "engagement": "Engage the core to support the lower back. Actively lift the sternum towards the sky. Keep the shoulders drawing down and back away from the ears. Maintain stability in the lotus legs.",
   "correction": "Avoid collapsing the neck or putting too much weight on the head. Ensure the lift comes from the chest and upper back, supported by the arms. If Lotus is too challenging, practice with simple crossed legs or straight legs first.",
   "muscles": [
-   "Core",
    "Chest",
    "Neck",
-   "Shoulders",
    "Hips",
+   "Shoulders",
+   "Core",
    "Thighs"
   ],
   "variations": [
@@ -7104,9 +7081,7 @@
   ],
   "categories": [
    "Hip Opener",
-   "Standing",
-   "Core",
-   "Balance"
+   "Standing"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Flow-lunge.png?alt=media"
@@ -7182,8 +7157,7 @@
   "categories": [
    "Twist",
    "Standing",
-   "Hip Opener",
-   "Core"
+   "Hip Opener"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Flow-lunge-twist.png?alt=media"
@@ -7546,7 +7520,6 @@
   ],
   "categories": [
    "Hip Opener",
-   "Balance",
    "Seated"
   ],
   "difficulty": "Advanced",
@@ -7607,10 +7580,10 @@
   "engagement": "Engage quadriceps to lift kneecaps; slight tuck of the tailbone; draw navel to spine; broaden collarbones.",
   "correction": "Avoid hyperextending knees; prevent shoulders from rounding forward; keep chin parallel to the floor.",
   "muscles": [
-   "Core",
    "Legs",
    "Feet",
-   "Spine"
+   "Spine",
+   "Core"
   ],
   "variations": [
    "Upward Salute (Urdhva Hastasana)",
@@ -7734,8 +7707,7 @@
   ],
   "categories": [
    "Arm Balance",
-   "Core",
-   "Standing"
+   "Core"
   ],
   "difficulty": "Advanced",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2FOne-legged-Chaturanga.png?alt=media"
@@ -8038,8 +8010,8 @@
    "Revolved One-Legged Mountain Pose (Parivrtta Eka Pada Tadasana)"
   ],
   "categories": [
-   "Standing",
-   "Balance"
+   "Balance",
+   "Standing"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fone-leg-mountain_v3.png?alt=media"
@@ -8387,7 +8359,8 @@
    "Knee-to-Nose Plank (Phalakasana Vinyasa)"
   ],
   "categories": [
-   "Arm Balance"
+   "Arm Balance",
+   "Core"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fplank-pose.png?alt=media"
@@ -8751,7 +8724,6 @@
   "categories": [
    "Twist",
    "Hip Opener",
-   "Core",
    "Restorative"
   ],
   "difficulty": "Beginner",
@@ -8812,9 +8784,9 @@
   "engagement": "Gently engage the core to protect the lower back and deepen the twist, while allowing gravity to assist.",
   "correction": "Avoid forcing the twist or letting the top shoulder lift excessively; use a block or cushion under the knees for support if they don't reach the floor.",
   "muscles": [
-   "Core",
+   "Spine",
    "Glutes",
-   "Spine"
+   "Obliques"
   ],
   "variations": [
    "Supine Spinal Twist with Both Legs (Supta Matsyendrasana variation)",
@@ -8945,11 +8917,9 @@
    "Standing",
    "Backbend",
    "Hip Opener",
-   "Chest",
-   "Core",
-   "Balance"
+   "Chest"
   ],
-  "difficulty": "Intermediate",
+  "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Freverse-warrior.png?alt=media"
  },
  {
@@ -9134,12 +9104,12 @@
   "engagement": "Engage the core deeply to support the lower back, activate glutes and quads to press hips forward, and use the upper back and shoulder blades to deepen the twist and chest opening.",
   "correction": "Avoid collapsing into the lower back or dumping weight into the supporting hand; instead, lift and lengthen through the sternum. Ensure the twist initiates from the upper thoracic spine rather than forcing it from the lumbar.",
   "muscles": [
-   "Core",
+   "Quadriceps",
    "Back",
    "Shoulders",
-   "Quadriceps",
+   "Hip Flexors",
    "Glutes",
-   "Hip Flexors"
+   "Core"
   ],
   "variations": [
    "Revolved Camel with one hand on a block",
@@ -9187,8 +9157,7 @@
   "categories": [
    "Twist",
    "Standing",
-   "Core",
-   "Balance"
+   "Core"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Frevolved-chair-pose.png?alt=media"
@@ -9228,7 +9197,6 @@
   "categories": [
    "Twist",
    "Standing",
-   "Balance",
    "Core",
    "Hip Opener"
   ],
@@ -9266,8 +9234,7 @@
   ],
   "categories": [
    "Standing",
-   "Twist",
-   "Balance"
+   "Twist"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Frevolved-chair-pose-with-horizontal-arms_v4.png?alt=media"
@@ -9942,8 +9909,8 @@
   "engagement": "Engage the core and draw navel to spine to initiate the rotation",
   "correction": "Avoid letting the hips rotate excessively; keep them relatively square to the front. Lift through the crown of the head to prevent collapsing in the spine.",
   "muscles": [
-   "Core",
    "Spine",
+   "Obliques",
    "Shoulders"
   ],
   "variations": [
@@ -10708,8 +10675,7 @@
   "categories": [
    "Seated",
    "Forward Bend",
-   "Backbend",
-   "Core"
+   "Backbend"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2FSeated-Cat-Cow.png?alt=media"
@@ -11229,8 +11195,7 @@
   ],
   "categories": [
    "Standing",
-   "Hip Opener",
-   "Balance"
+   "Hip Opener"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fside-lunge-pose_v1.png?alt=media"
@@ -11834,12 +11799,11 @@
    "Supported Standing Bow with Wall or Chair"
   ],
   "categories": [
-   "Standing",
    "Balance",
+   "Standing",
    "Backbend",
    "Hip Opener",
-   "Chest",
-   "Core"
+   "Chest"
   ],
   "difficulty": "Advanced",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fstanding-bow-pose_v1.png?alt=media"
@@ -11874,8 +11838,8 @@
    "Standing Bow Pose (Dandayamana Dhanurasana)"
   ],
   "categories": [
-   "Standing",
    "Balance",
+   "Standing",
    "Chest"
   ],
   "difficulty": "Beginner",
@@ -11988,8 +11952,8 @@
    "Tree Pose (Vrksasana)"
   ],
   "categories": [
-   "Standing",
    "Balance",
+   "Standing",
    "Core",
    "Hip Opener"
   ],
@@ -12440,10 +12404,9 @@
   "engagement": "Gently engage your core to support the spine and deepen the twist on the exhale, letting the weight of the top leg do the work.",
   "correction": "Avoid forcing the knee down; let gravity draw it toward the floor. If the opposite shoulder lifts, reduce the depth of the twist or rest the knee on a block or blanket.",
   "muscles": [
-   "Core",
    "Spine",
-   "Glutes",
-   "Obliques"
+   "Obliques",
+   "Glutes"
   ],
   "variations": [
    "Supine Spinal Twist with Both Legs (Supta Matsyendrasana Variation)",
@@ -12605,8 +12568,7 @@
   "categories": [
    "Backbend",
    "Restorative",
-   "Chest",
-   "Core"
+   "Chest"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2FSupported-Bridge-with-arms-overhead.png?alt=media"
@@ -12643,8 +12605,7 @@
   ],
   "categories": [
    "Backbend",
-   "Restorative",
-   "Core"
+   "Restorative"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2FSupported-Bridge-with-legs-extended.png?alt=media"
@@ -12979,7 +12940,6 @@
   "categories": [
    "Standing",
    "Hip Opener",
-   "Balance",
    "Forward Bend"
   ],
   "difficulty": "Beginner",
@@ -13089,8 +13049,7 @@
    "Tiger Pose (Vyaghrasana)"
   ],
   "categories": [
-   "Core",
-   "Balance"
+   "Core"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Ftabletop-pose_v4.png?alt=media"
@@ -13207,11 +13166,9 @@
    "Wild Thing (Camatkarasana)"
   ],
   "categories": [
-   "Standing",
    "Balance",
    "Hip Opener",
-   "Inversion",
-   "Core"
+   "Inversion"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fthree-legged-dog.png?alt=media"
@@ -13444,8 +13401,8 @@
    "Tree Pose with Hands in Prayer at Chest (Vrksasana)"
   ],
   "categories": [
-   "Standing",
    "Balance",
+   "Standing",
    "Hip Opener"
   ],
   "difficulty": "Beginner",
@@ -13568,8 +13525,7 @@
   ],
   "categories": [
    "Standing",
-   "Hip Opener",
-   "Balance"
+   "Hip Opener"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Ftriangle-pose.png?alt=media"
@@ -13646,8 +13602,7 @@
   ],
   "categories": [
    "Twist",
-   "Hip Opener",
-   "Balance"
+   "Hip Opener"
   ],
   "difficulty": "Intermediate",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Ftwisted-lizard-pose.png?alt=media"
@@ -13689,8 +13644,7 @@
   "categories": [
    "Standing",
    "Twist",
-   "Hip Opener",
-   "Balance"
+   "Hip Opener"
   ],
   "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Ftwisted-runners-lunge_v4.png?alt=media"
@@ -13755,11 +13709,11 @@
   "engagement": "Press through hands and feet to lift hips. Engage glutes and hamstrings to keep legs strong. Draw shoulder blades together and down.",
   "correction": "Hips sagging: Actively press through feet and glutes to lift higher. Neck crunching: Support the neck by looking towards the ceiling or forward, not letting the head drop fully back without support.",
   "muscles": [
-   "Core",
    "Glutes",
-   "Hamstrings",
    "Shoulders",
-   "Triceps"
+   "Triceps",
+   "Hamstrings",
+   "Core"
   ],
   "variations": [
    "Bent-Knee Upward Plank (Ardha Purvottanasana)",
@@ -13919,8 +13873,6 @@
   "categories": [
    "Standing",
    "Hip Opener",
-   "Core",
-   "Balance",
    "Chest"
   ],
   "difficulty": "Beginner",
@@ -13963,12 +13915,10 @@
   ],
   "categories": [
    "Standing",
-   "Balance",
    "Hip Opener",
-   "Core",
    "Chest"
   ],
-  "difficulty": "Intermediate",
+  "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fwarrior-ii.png?alt=media"
  },
  {
@@ -14092,7 +14042,7 @@
    "Standing",
    "Forward Bend"
   ],
-  "difficulty": "Intermediate",
+  "difficulty": "Beginner",
   "photo": "https://firebasestorage.googleapis.com/v0/b/yogageek.firebasestorage.app/o/images%2Fwide-legged-forward-fold.png?alt=media"
  },
  {
