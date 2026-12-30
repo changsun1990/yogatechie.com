@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { addPracticeMinutes } from "../../data/api";
 import { useUser } from "../../data/auth";
@@ -10,25 +10,36 @@ import { CueText, EmptyState, PageLoading } from "../../components/ui";
 import { track } from "../../lib/analytics";
 import { formatClock, formatDuration } from "../../lib/format";
 import { displayName, displaySanskrit, type Sequence } from "../../lib/models";
+import { SIDE_NAMES, entryCues } from "../../lib/sides";
+import { sequenceFromLibraryTemplate } from "../../lib/sequenceOps";
+import { SEARCH_SEQUENCE_ID } from "../../lib/searchSequence";
+import { useSearchSequence } from "../templates/useSearchSequence";
 import { Dropdown } from "./Dropdown";
 import { MusicMenu, SpotifyDock } from "./MusicMenu";
 import { usePractice, type FlatPose, type PracticeVoice } from "./usePractice";
 
-/** Practice one of the user's sequences, or a community sequence */
-export function PracticePage({ shared = false }: { shared?: boolean }) {
+/** Practice one of the user's sequences, a community sequence, or one of YogaGeek's templates */
+export function PracticePage({ shared = false, template = false }: { shared?: boolean; template?: boolean }) {
   const { sequenceId = "" } = useParams();
   const [params] = useSearchParams();
-  const { sequences, sharedSequences, sequencesLoaded, posesLoaded, posesById } = useData();
+  const { sequences, sharedSequences, sequencesLoaded, templates, templatesLoaded, posesLoaded, posesById } = useData();
   const { isPremium, billingLoaded, canOpenShared } = usePremium();
+  // A sequence made from templates for a search, or one of the templates
+  const searched = template && sequenceId === SEARCH_SEQUENCE_ID;
+  const forSearch = useSearchSequence(searched);
+  // Made once, so the session keeps the same sequence
+  const libraryTemplate = searched ? forSearch.template : template ? templates.find((t) => t.id === sequenceId) : undefined;
+  const templateSequence = useMemo(() => libraryTemplate && sequenceFromLibraryTemplate(libraryTemplate), [libraryTemplate]);
 
-  if (!billingLoaded || !posesLoaded || (!shared && !sequencesLoaded)) return <PageLoading />;
+  if (!billingLoaded || !posesLoaded || !forSearch.ready || (template ? !templatesLoaded : !shared && !sequencesLoaded)) return <PageLoading />;
   if (!(shared ? canOpenShared(sequenceId) : isPremium)) return <div className="page"><PremiumLocked title="Practice with guided timers" message="Practice your sequences and the community's with YogaGeek Premium." /></div>;
 
-  const sequence = shared ? sharedSequences.find((s) => s.id === sequenceId)?.sequence : sequences.find((s) => s.id === sequenceId);
+  const sequence = template ? templateSequence : shared ? sharedSequences.find((s) => s.id === sequenceId)?.sequence : sequences.find((s) => s.id === sequenceId);
+  const back = template ? `/templates/${sequenceId}${searched ? forSearch.address(forSearch.asked) : ""}` : shared ? `/community/sequences/${sequenceId}` : `/sequences/${sequenceId}`;
   if (!sequence || !sequence.sections.some((s) => s.poses.length)) {
     return (
       <div className="page">
-        <EmptyState icon="play" title={sequence ? "Nothing to practice yet" : "Sequence not found"} actions={<Link className="btn btn-secondary" to={shared ? "/community" : "/sequences"}>Go back</Link>}>
+        <EmptyState icon="play" title={sequence ? "Nothing to practice yet" : "Sequence not found"} actions={<Link className="btn btn-secondary" to={template ? "/templates" : shared ? "/community" : "/sequences"}>Go back</Link>}>
           {sequence ? "Add some poses to this sequence first." : "It may have been deleted."}
         </EmptyState>
       </div>
@@ -36,7 +47,7 @@ export function PracticePage({ shared = false }: { shared?: boolean }) {
   }
 
   const section = params.get("section");
-  return <PracticeSession sequence={sequence} posesById={posesById} shared={shared} startSection={section !== null ? Number(section) : undefined} exitTo={shared ? `/community/sequences/${sequenceId}` : `/sequences/${sequenceId}`} />;
+  return <PracticeSession sequence={sequence} posesById={posesById} shared={shared} startSection={section !== null ? Number(section) : undefined} exitTo={back} />;
 }
 
 const VOICES: { value: PracticeVoice; label: string; detail: string; icon: IconName }[] = [
@@ -95,7 +106,7 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
   });
 
   const current = p.current!;
-  const cues = current.entry.customCues.length ? current.entry.customCues : current.pose?.sampleCues ?? [];
+  const cues = entryCues(current.entry, current.pose, current.side);
   const sectionCount = sequence.sections.filter((s) => s.poses.length).length;
   const sectionNumber = sequence.sections.slice(0, current.sectionIndex + 1).filter((s) => s.poses.length).length;
   const voice = VOICES.find((v) => v.value === p.voice)!;
@@ -159,6 +170,7 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
             <span className="practice-count">Pose {p.index + 1} of {p.flat.length}</span>
             {current.rounds > 1 && <span className="practice-badge"><Icon name="repeat" size={14} />Round {current.round} of {current.rounds}</span>}
             {current.reps > 1 && <span className="practice-badge">{current.rep} of {current.reps} times</span>}
+            {current.side && <span className={`practice-badge side ${current.side}`}><i />{SIDE_NAMES[current.side]} side</span>}
           </div>
           <h1>{displayName(current.entry, current.pose)}</h1>
           {displaySanskrit(current.entry, current.pose) && <p className="sanskrit">{displaySanskrit(current.entry, current.pose)}</p>}
@@ -175,9 +187,9 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
           {p.mode === "sectionLevel" && (
             <ol className="section-pose-list">
               {p.sectionPoses.map((item) => (
-                <li key={item.entry.id}>
-                  <button className={item.entry.id === current.entry.id ? "current" : ""} onClick={() => p.jumpTo(item.index)}>
-                    {displayName(item.entry, item.pose)}{item.reps > 1 && ` ×${item.reps}`}
+                <li key={item.index}>
+                  <button className={item.entry.id === current.entry.id && item.side === current.side ? "current" : ""} onClick={() => p.jumpTo(item.index)}>
+                    {displayName(item.entry, item.pose)}{item.side && `, ${item.side}`}{item.reps > 1 && ` ×${item.reps}`}
                   </button>
                 </li>
               ))}
@@ -212,9 +224,10 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
   );
 }
 
-/** What's different about the next step: another time of the same pose, or a new round */
+/** What's different about the next step: another time of the same pose, its side, or a new round */
 function upcomingNote(next: FlatPose, current: FlatPose) {
   if (next.rep > 1) return ` · ${next.rep} of ${next.reps}`;
+  if (next.side) return ` · ${next.side} side`;
   if (next.rounds > 1 && (next.round !== current.round || next.sectionIndex !== current.sectionIndex)) return ` · round ${next.round} of ${next.rounds}`;
   return "";
 }

@@ -1,30 +1,41 @@
 import { useMemo, useState } from "react";
 import { useData } from "../../data/store";
 import { Icon } from "../../components/Icon";
+import { useSearchLog } from "../../components/analytics";
 import { DifficultyBadge, PoseImage } from "../../components/PoseImage";
 import { Modal } from "../../components/ui";
-import { searchPoses } from "../../lib/poseSearch";
-import { POSE_CATEGORIES, newId, newPoseEntry, type PoseEntry } from "../../lib/models";
+import { searchAll } from "../../lib/poseFinder";
+import { POSE_CATEGORIES, newId, newPoseEntry, type Pose, type PoseEntry } from "../../lib/models";
+import { addedPoseEntry } from "../../lib/sides";
 
 /** Adds library poses, or a pose of the user's own, to a section; stays open so several can be added */
-export function PosePickerDialog({ sectionName, onAdd, onClose }: { sectionName: string; onAdd: (entries: PoseEntry[]) => void; onClose: () => void }) {
+export function PosePickerDialog({ sectionName, onAdd, onClose, allowCustom = true }: {
+  sectionName: string;
+  onAdd: (entries: PoseEntry[]) => void;
+  onClose: () => void;
+  /** Off for YogaGeek's templates, which use only library poses */
+  allowCustom?: boolean;
+}) {
   const { poses } = useData();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [added, setAdded] = useState<string[]>([]);
 
-  // Every match is listed; images load only as rows scroll into view
-  const results = useMemo(
-    () => searchPoses(search, category ? poses.filter((p) => p.categories.includes(category)) : poses),
+  // Every match is listed, by name first, then for what the search asks for ("core", "warm-up"); images load only as
+  // rows scroll into view
+  const { byName, found, meaning, foundFirst } = useMemo(
+    () => searchAll(search, category ? poses.filter((p) => p.categories.includes(category)) : poses),
     [poses, search, category],
   );
+  useSearchLog(search, byName.length + found.length, meaning, "add_pose");
+  const [firstList, secondList] = foundFirst ? [found, byName] : [byName, found];
 
   const add = (entry: PoseEntry, label: string) => {
     onAdd([entry]);
     setAdded((current) => [...current, label]);
   };
 
-  const customName = search.trim();
+  const customName = allowCustom ? search.trim() : "";
 
   return (
     <Modal
@@ -60,21 +71,30 @@ export function PosePickerDialog({ sectionName, onAdd, onClose }: { sectionName:
       )}
 
       <div className="picker-list">
-        {results.map((pose) => (
-          <div key={pose.id} className="picker-row">
-            <PoseImage pose={pose} className="thumb" />
-            <div className="picker-row-text">
-              <strong>{pose.nameEnglish}</strong>
-              <span className="sanskrit">{pose.nameSanskrit}</span>
-            </div>
-            <DifficultyBadge difficulty={pose.difficulty} />
-            <button className="icon-btn add" aria-label={`Add ${pose.nameEnglish}`} onClick={() => add(newPoseEntry(pose.id), pose.nameEnglish)}>
-              <Icon name="plus" />
-            </button>
-          </div>
-        ))}
-        {results.length === 0 && <p className="muted center pad">No poses match. You can add it as your own pose above.</p>}
+        {found.length > 0 && foundFirst && <p className="picker-divider">Poses for {meaning.join(" · ")}</p>}
+        {firstList.map((pose) => <PickerRow key={pose.id} pose={pose} onAdd={() => add(addedPoseEntry(pose), pose.nameEnglish)} />)}
+        {secondList.length > 0 && firstList.length > 0 && (
+          <p className="picker-divider">{foundFirst ? "By name" : `More for ${meaning.join(" · ")}`}</p>
+        )}
+        {secondList.map((pose) => <PickerRow key={pose.id} pose={pose} onAdd={() => add(addedPoseEntry(pose), pose.nameEnglish)} />)}
+        {firstList.length === 0 && secondList.length === 0 && <p className="muted center pad">No poses match.{allowCustom && " You can add it as your own pose above."}</p>}
       </div>
     </Modal>
+  );
+}
+
+function PickerRow({ pose, onAdd }: { pose: Pose; onAdd: () => void }) {
+  return (
+    <div className="picker-row">
+      <PoseImage pose={pose} className="thumb" />
+      <div className="picker-row-text">
+        <strong>{pose.nameEnglish}</strong>
+        <span className="sanskrit">{pose.nameSanskrit}</span>
+      </div>
+      <DifficultyBadge difficulty={pose.difficulty} />
+      <button className="icon-btn add" aria-label={`Add ${pose.nameEnglish}`} onClick={onAdd}>
+        <Icon name="plus" />
+      </button>
+    </div>
   );
 }

@@ -3,8 +3,8 @@ import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc, wh
 import { db } from "../firebase";
 import { adSourceForSignup, timeZoneForSignup } from "../lib/adSource";
 import {
-  initialProfileData, parseBilling, parsePose, parsePost, parseProfile, parseSequence, parseSharedSequence,
-  DEFAULT_GROUP, type Billing, type Pose, type Post, type Sequence, type SharedSequence, type UserProfile,
+  arrangeTemplates, initialProfileData, parseBilling, parsePose, parsePost, parseProfile, parseSequence, parseSharedSequence, parseTemplate,
+  DEFAULT_GROUP, type Billing, type Pose, type Post, type Sequence, type SequenceTemplate, type SharedSequence, type UserProfile,
 } from "../lib/models";
 import { useAuth } from "./auth";
 
@@ -12,6 +12,9 @@ interface DataState {
   poses: Pose[];
   posesById: Map<string, Pose>;
   posesLoaded: boolean;
+  /** YogaGeek's ready-made sequences, for anyone: the published ones, and for admins the ones still in review too */
+  templates: SequenceTemplate[];
+  templatesLoaded: boolean;
   profile: UserProfile | null;
   sequences: Sequence[];
   /** Groups the user made, plus any group a sequence is in */
@@ -28,11 +31,13 @@ const DataContext = createContext<DataState | null>(null);
 
 /** Everything the user's screens show, kept live from Firestore like the app's listeners; guests get the pose library */
 export function DataProvider({ children }: { children: ReactNode }) {
-  const { user, displayName } = useAuth();
+  const { user, displayName, isAdmin } = useAuth();
   const uid = user?.uid;
 
   const [poses, setPoses] = useState<Pose[]>([]);
   const [posesLoaded, setPosesLoaded] = useState(false);
+  const [allTemplates, setTemplates] = useState<SequenceTemplate[]>([]);
+  const [templatesLoaded, setTemplatesLoaded] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [sequences, setSequences] = useState<Sequence[]>([]);
   const [savedGroups, setSavedGroups] = useState<string[]>([]);
@@ -52,6 +57,24 @@ export function DataProvider({ children }: { children: ReactNode }) {
       .catch((error) => console.error("[YogaGeek] Loading poses failed", error))
       .finally(() => setPosesLoaded(true));
   }, []);
+
+  // YogaGeek's templates, kept live so an admin's changes show up at once
+  useEffect(
+    () =>
+      onSnapshot(
+        query(collection(db, "sequence_templates"), orderBy("order")),
+        (snapshot) => {
+          setTemplates(snapshot.docs.flatMap((d) => parseTemplate(d.id, d.data()) ?? []));
+          setTemplatesLoaded(true);
+        },
+        (error) => {
+          console.error("[YogaGeek] Loading templates failed", error);
+          setTemplatesLoaded(true);
+        },
+      ),
+    [],
+  );
+  const templates = useMemo(() => arrangeTemplates(allTemplates.filter((t) => t.published || isAdmin)), [allTemplates, isAdmin]);
 
   useEffect(() => {
     if (!uid) return;
@@ -113,6 +136,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       poses,
       posesById: new Map(poses.map((p) => [p.id, p])),
       posesLoaded,
+      templates,
+      templatesLoaded,
       profile,
       sequences,
       groups,
@@ -124,7 +149,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       billingLoaded: billingLoaded || !uid,
       isPremium: billing.premium,
     };
-  }, [uid, poses, posesLoaded, profile, sequences, savedGroups, sequencesLoaded, sharedSequences, posts, billing, billingLoaded]);
+  }, [uid, poses, posesLoaded, templates, templatesLoaded, profile, sequences, savedGroups, sequencesLoaded, sharedSequences, posts, billing, billingLoaded]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

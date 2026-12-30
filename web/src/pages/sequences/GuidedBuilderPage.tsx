@@ -10,6 +10,7 @@ import { ConfirmDialog, Modal, PageLoading, useToast } from "../../components/ui
 import { track } from "../../lib/analytics";
 import { searchPoses } from "../../lib/poseSearch";
 import { DEFAULT_GROUP, POSE_CATEGORIES, displayName, newId, newPoseEntry, newSection, type Pose, type PoseEntry, type Section } from "../../lib/models";
+import { addedPoseEntry } from "../../lib/sides";
 import { PosePickerDialog } from "./PosePickerDialog";
 
 // Guided creation, as in the iPhone app's GuidedSequenceBuilderView: choose a focus (a category, or the peak poses
@@ -165,10 +166,16 @@ function GuidedBuilder() {
     setStep(STEPS[stepIndex + 1]);
   }
 
+  /** A peak pose as it's added, on both sides when it's one-sided */
+  const peakEntry = (id: string) => {
+    const pose = posesById.get(id);
+    return pose ? addedPoseEntry(pose) : newPoseEntry(id);
+  };
+
   function startBuilding(peakIndex?: number) {
     setPeakSection(peakIndex);
     setSections(SECTION_NAMES.map((sectionName, index) =>
-      newSection(sectionName, start === "peak" && index === peakIndex ? peakIds.map((id) => newPoseEntry(id)) : [])));
+      newSection(sectionName, start === "peak" && index === peakIndex ? peakIds.map(peakEntry) : [])));
     setCurrent(0);
     if (!name || name === lastSuggestedName) {
       setName(suggestedName);
@@ -385,7 +392,7 @@ function GuidedBuilder() {
                 <div key={pose.id} className="guided-suggestion">
                   <PoseImage pose={pose} alt="" />
                   <strong>{pose.nameEnglish}</strong>
-                  <button className="icon-btn add" onClick={() => addPose(newPoseEntry(pose.id))} aria-label={`Add ${pose.nameEnglish}`}><Icon name="plus" /></button>
+                  <button className="icon-btn add" onClick={() => addPose(addedPoseEntry(pose))} aria-label={`Add ${pose.nameEnglish}`}><Icon name="plus" /></button>
                 </div>
               ))}
             </div>

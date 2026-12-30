@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useLocation, useNavigate, useParams } from "react-router-dom";
 import { deleteSequence, saveSequence } from "../../data/api";
 import { useUser } from "../../data/auth";
@@ -6,16 +6,22 @@ import { useData } from "../../data/store";
 import { Icon } from "../../components/Icon";
 import { DurationInput } from "../../components/editors";
 import { PremiumLocked, usePremium } from "../../components/premium";
+import { canWatch } from "../../components/flow/watchable";
 import { ConfirmDialog, EmptyState, Menu, PageLoading, Spinner, useToast } from "../../components/ui";
 import { track } from "../../lib/analytics";
 import { formatDuration } from "../../lib/format";
+import { groupColor, groupStyle } from "../../lib/groupStyle";
 import { DEFAULT_GROUP, newSection, newSequence, sequenceDuration, sequencePoseCount, type PoseEntry, type Section, type Sequence } from "../../lib/models";
-import { copyPoseEntry, copySection, duplicateSequence, templateFrom } from "../../lib/sequenceOps";
+import { copyPoseEntry, copySection, duplicateSequence, movePose, templateFrom } from "../../lib/sequenceOps";
+import { PoseBubbles, SequenceCover } from "./SequenceCover";
 import { PosePickerDialog } from "./PosePickerDialog";
 import { SaveTemplateDialog } from "./SaveTemplateDialog";
-import { SectionEditor } from "./SectionEditor";
+import { PoseDragArea, SectionEditor } from "./SectionEditor";
 import { ShareSequenceDialog } from "./ShareSequenceDialog";
 import { TemplatePickerDialog } from "./TemplatePickerDialog";
+
+// three.js loads only when someone watches
+const WatchFlow = lazy(() => import("../../components/flow/WatchFlow"));
 
 export function SequenceEditorPage() {
   const { sequenceId } = useParams();
@@ -46,7 +52,7 @@ export function SequenceEditorPage() {
 
 function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNew: boolean }) {
   const user = useUser();
-  const { groups, sequences } = useData();
+  const { groups, sequences, posesById } = useData();
   const navigate = useNavigate();
   const toast = useToast();
   const [draft, setDraft] = useState(initial);
@@ -55,9 +61,11 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
   const [saving, setSaving] = useState(false);
   const [pickingFor, setPickingFor] = useState<Section | null>(null);
   const [templateFor, setTemplateFor] = useState<Section | null>(null);
-  const [savingTemplate, setSavingTemplate] = useState<{ poses: PoseEntry[]; sectionName: string } | null>(null);
+  const [savingTemplate, setSavingTemplate] = useState<{ poses: PoseEntry[]; section: Section; wholeSection: boolean } | null>(null);
   const [sharing, setSharing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /** The sequence as it stood when Watch was pressed */
+  const [watching, setWatching] = useState<Sequence | null>(null);
   const [newGroup, setNewGroup] = useState<string | null>(null);
   const savedVersion = useRef(initial);
   /** Read by the leave-page guard, which must see a save before the next render does */
@@ -159,6 +167,9 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
         </div>
         <div className="editor-actions">
           <button className="btn btn-secondary" onClick={() => practice()} disabled={!poseCount}><Icon name="play" size={16} />Practice</button>
+          {canWatch(draft.sections) && (
+            <button className="btn btn-secondary" onClick={() => setWatching(draft)} title="Watch the 3D teacher go through it"><Icon name="play" size={16} filled />Watch</button>
+          )}
           {!isNew && <button className="btn btn-secondary" onClick={() => (dirty ? toast.show("Save your changes before sharing.") : setSharing(true))}><Icon name="share" size={16} />Share</button>}
           {/* Always at full strength: dark when there's something to save, and a clear "Saved" when there isn't */}
           <button className={`btn ${dirty ? "btn-primary btn-save" : "btn-secondary"}`} onClick={() => (dirty ? save() : toast.show("All changes are saved."))} disabled={saving}>
@@ -173,6 +184,14 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
             ]} />
           )}
         </div>
+      </div>
+
+      {/* Its cover in its group's color, as on My Sequences; it changes as poses are added */}
+      <div className="editor-hero" style={groupColor(draft.group || DEFAULT_GROUP, groups)}>
+        <SequenceCover sequence={draft} posesById={posesById} icon={groupStyle(draft.group || DEFAULT_GROUP, groups).icon} fade={0.5} className="editor-cover">
+          <span className="editor-hero-group"><Icon name={groupStyle(draft.group || DEFAULT_GROUP, groups).icon} size={14} />{draft.group || DEFAULT_GROUP}</span>
+          <span className="editor-hero-poses"><PoseBubbles sequence={draft} posesById={posesById} size={32} shown={6} /></span>
+        </SequenceCover>
       </div>
 
       <section className="editor-details card">
@@ -226,6 +245,7 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
         </div>
       </section>
 
+      <PoseDragArea sections={draft.sections} onMovePose={(id, sectionId, target) => change((s) => ({ ...s, sections: movePose(s.sections, id, sectionId, target) }))}>
       <div className="section-list">
         {draft.sections.map((section, index) => (
           <SectionEditor
@@ -242,11 +262,12 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
             onAddTemplate={() => setTemplateFor(section)}
             onMovePoses={(entries, toId) => movePoses(entries, section.id, toId)}
             onCopyPoses={(entries, toId) => addPoses(entries.map(copyPoseEntry), toId)}
-            onSaveTemplate={(poses) => setSavingTemplate({ poses, sectionName: section.name })}
+            onSaveTemplate={(poses, wholeSection = false) => setSavingTemplate({ poses, section, wholeSection })}
             onPractice={() => practice(index)}
           />
         ))}
       </div>
+      </PoseDragArea>
 
       <button className="add-tile" onClick={() => change((s) => ({ ...s, sections: [...s.sections, newSection(s.sections.length ? "New Section" : "Warm Up")] }))}>
         <Icon name="plus" />Add Section
@@ -272,7 +293,12 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
         />
       )}
       {savingTemplate && (
-        <SaveTemplateDialog poses={savingTemplate.poses} sectionName={savingTemplate.sectionName} group={draft.group || DEFAULT_GROUP} onClose={() => setSavingTemplate(null)} />
+        <SaveTemplateDialog {...savingTemplate} group={draft.group || DEFAULT_GROUP} onClose={() => setSavingTemplate(null)} />
+      )}
+      {watching && (
+        <Suspense fallback={null}>
+          <WatchFlow source={watching} posesById={posesById} onClose={() => setWatching(null)} />
+        </Suspense>
       )}
       {sharing && <ShareSequenceDialog sequence={draft} onClose={() => setSharing(false)} />}
       {confirmDelete && (

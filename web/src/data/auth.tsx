@@ -13,6 +13,8 @@ interface AuthState {
   loading: boolean;
   /** The account's name; kept here because the user object doesn't announce changes to it */
   displayName: string;
+  /** One of YogaGeek's admins (marked by template_admins.py), who can change the templates; null while checking */
+  isAdmin: boolean | null;
   signIn(email: string, password: string): Promise<void>;
   signUp(email: string, password: string, displayName: string): Promise<void>;
   signInWithGoogle(): Promise<void>;
@@ -59,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [displayName, setDisplayNameState] = useState("");
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(false);
   /** Sign up opens the app itself, once the new account has its name */
   const creatingAccount = useRef(false);
 
@@ -73,10 +76,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // A fresh token, so a newly added admin doesn't have to sign out first; offline, the saved one answers
+  useEffect(() => {
+    setIsAdmin(user ? null : false);
+    if (!user) return;
+    let current = true;
+    user.getIdTokenResult(true)
+      .catch(() => user.getIdTokenResult())
+      .then((token) => { if (current) setIsAdmin(token.claims.admin === true); })
+      .catch(() => { if (current) setIsAdmin(false); });
+    return () => { current = false; };
+  }, [user]);
+
   const value: AuthState = {
     user,
     loading,
     displayName,
+    isAdmin,
     async signIn(email, password) {
       await signInWithEmailAndPassword(auth, email.trim(), password);
       track("login", { method: "email" });

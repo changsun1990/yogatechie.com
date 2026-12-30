@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../data/auth";
 import { useData } from "../data/store";
@@ -9,13 +9,14 @@ import { EmptyState, Modal, MuscleGroupList, PageLoading } from "../components/u
 import { usePremium } from "../components/premium";
 import { GUEST_POSE_LIMIT, guestMayOpen, rememberGuestPose } from "../lib/guestPoses";
 import { playPronunciation } from "../lib/speech";
+import { SEARCH_SEQUENCE_ID, sequenceForPose } from "../lib/searchSequence";
 import { findVariationPose } from "../lib/variations";
 import type { Pose } from "../lib/models";
 import { AddToSequenceDialog } from "./sequences/AddToSequenceDialog";
 
 export function PoseDetailPage() {
   const { poseId = "" } = useParams();
-  const { posesById, poses, posesLoaded } = useData();
+  const { posesById, poses, posesLoaded, templates } = useData();
   const { requirePremium } = usePremium();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
@@ -23,6 +24,8 @@ export function PoseDetailPage() {
   const pose = posesById.get(poseId);
   const { user } = useAuth();
   const guestLimited = !user && !!pose && !guestMayOpen(pose.id);
+  // A sequence can be made with the pose when a template has it
+  const makeable = useMemo(() => !!pose && !!sequenceForPose(pose, templates), [pose, templates]);
 
   // Counts toward the poses a guest can open
   useEffect(() => {
@@ -80,6 +83,17 @@ export function PoseDetailPage() {
           <button className="btn btn-primary btn-lg add-to-sequence" onClick={() => requirePremium(() => setAdding(true))}>
             <Icon name="plus" />Add to Sequence
           </button>
+
+          {makeable && (
+            <Link className="make-sequence pose-make-sequence" to={`/templates/${SEARCH_SEQUENCE_ID}?${new URLSearchParams({ pose: pose.id })}`}>
+              <span className="make-sequence-icon"><Icon name="templates" size={20} /></span>
+              <span>
+                <strong>Make a sequence with {pose.nameEnglish}</strong>
+                <small>From YogaGeek's templates that have it, a whole section at a time</small>
+              </span>
+              <Icon name="chevronRight" size={18} />
+            </Link>
+          )}
 
           {pose.description && (
             <DetailSection title="Description" icon="note"><p>{pose.description}</p></DetailSection>

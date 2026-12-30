@@ -6,7 +6,8 @@ import { useData } from "../../data/store";
 import { Icon } from "../../components/Icon";
 import { Modal, Spinner, useToast } from "../../components/ui";
 import { SequenceMeta } from "../../components/cards";
-import { newPoseEntry, newSection, newSequence, type Pose, type Sequence } from "../../lib/models";
+import { newSection, newSequence, type Pose, type Sequence } from "../../lib/models";
+import { addedPoseEntry } from "../../lib/sides";
 
 /** Adds a pose to a section of one of the user's sequences, or starts a new sequence with it */
 export function AddToSequenceDialog({ pose, onClose }: { pose: Pose; onClose: () => void }) {
@@ -20,7 +21,7 @@ export function AddToSequenceDialog({ pose, onClose }: { pose: Pose; onClose: ()
 
   async function addTo(sequence: Sequence, sectionId: string | null) {
     setBusy(true);
-    const entry = newPoseEntry(pose.id);
+    const entry = addedPoseEntry(pose);
     const updated: Sequence = sectionId
       ? { ...sequence, sections: sequence.sections.map((s) => (s.id === sectionId ? { ...s, poses: [...s.poses, entry] } : s)) }
       : { ...sequence, sections: [...sequence.sections, newSection("New Section", [entry])] };
@@ -37,7 +38,7 @@ export function AddToSequenceDialog({ pose, onClose }: { pose: Pose; onClose: ()
 
   function startNew() {
     const draft = newSequence();
-    draft.sections[0].poses.push(newPoseEntry(pose.id));
+    draft.sections[0].poses.push(addedPoseEntry(pose));
     onClose();
     navigate("/sequences/new", { state: { draft } });
   }

@@ -9,6 +9,7 @@ import { Icon, Logo, type IconName } from "./Icon";
 const TABS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/", label: "Home", icon: "home", end: true },
   { to: "/explore", label: "Explore", icon: "explore" },
+  { to: "/templates", label: "Templates", icon: "templates" },
   { to: "/sequences", label: "My Sequences", icon: "sequences" },
   { to: "/community", label: "Community", icon: "community" },
   { to: "/profile", label: "Profile", icon: "profile" },

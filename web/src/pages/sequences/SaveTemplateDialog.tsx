@@ -3,13 +3,21 @@ import { saveSequence } from "../../data/api";
 import { useUser } from "../../data/auth";
 import { Modal, Spinner, useToast } from "../../components/ui";
 import { track } from "../../lib/analytics";
-import type { PoseEntry } from "../../lib/models";
+import type { PoseEntry, Section } from "../../lib/models";
 import { templateFromPoses } from "../../lib/sequenceOps";
 
-/** Saves the poses picked in a section as a template, which any section can add later */
-export function SaveTemplateDialog({ poses, sectionName, group, onClose }: { poses: PoseEntry[]; sectionName: string; group: string; onClose: () => void }) {
+/** Saves the poses picked in a section, or the whole section with its rounds and time, as a template, which any
+ * section can add later */
+export function SaveTemplateDialog({ poses, section, wholeSection, group, onClose }: {
+  poses: PoseEntry[];
+  section: Section;
+  wholeSection: boolean;
+  group: string;
+  onClose: () => void;
+}) {
   const user = useUser();
   const toast = useToast();
+  const sectionName = section.name;
   const [name, setName] = useState(sectionName);
   const [busy, setBusy] = useState(false);
 
@@ -18,7 +26,7 @@ export function SaveTemplateDialog({ poses, sectionName, group, onClose }: { pos
     const templateName = name.trim() || "Untitled Template";
     setBusy(true);
     try {
-      await saveSequence(user.uid, templateFromPoses(templateName, sectionName || "Poses", poses, group), true);
+      await saveSequence(user.uid, templateFromPoses(templateName, sectionName || "Poses", poses, group, wholeSection ? section : undefined), true);
       track("save_pose_template", { poses: poses.length });
       toast.show(`Saved “${templateName}” as a template`, "success");
       onClose();
@@ -45,7 +53,8 @@ export function SaveTemplateDialog({ poses, sectionName, group, onClose }: { pos
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sun Salutation A" />
         </label>
         <p className="muted field-hint">
-          {poses.length} {poses.length === 1 ? "pose" : "poses"}, with their durations, breath and cues. You'll find it under Templates in
+          {poses.length} {poses.length === 1 ? "pose" : "poses"}, with their durations, breath and cues
+          {wholeSection && (section.repetitions || section.sectionDuration !== undefined) ? ", and the section's rounds and time" : ""}. You'll find it under Templates in
           My Sequences, and any section can add it with “Add Template”.
         </p>
       </form>

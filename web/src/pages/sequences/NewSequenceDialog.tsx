@@ -6,14 +6,14 @@ import { PoseImage } from "../../components/PoseImage";
 import { Modal } from "../../components/ui";
 import { SequenceMeta } from "../../components/cards";
 import { searchPoses } from "../../lib/poseSearch";
-import { DEFAULT_GROUP, newSequence, type Pose, type Sequence } from "../../lib/models";
-import { duplicateSequence, sequenceFromTemplate } from "../../lib/sequenceOps";
+import { DEFAULT_GROUP, newSequence, templatePoseIds, type Pose, type Sequence } from "../../lib/models";
+import { duplicateSequence, sequenceFromLibraryTemplate, sequenceFromTemplate } from "../../lib/sequenceOps";
 
 type Step = "options" | "template" | "copy";
 
 /** How to start a new sequence: from scratch, from a template, or as a copy, like the app's New Sequence sheet */
 export function NewSequenceDialog({ group = DEFAULT_GROUP, onClose }: { group?: string; onClose: () => void }) {
-  const { sequences, poses } = useData();
+  const { sequences, poses, templates: libraryTemplates } = useData();
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>("options");
   const templates = sequences.filter((s) => s.isTemplate);
@@ -27,9 +27,12 @@ export function NewSequenceDialog({ group = DEFAULT_GROUP, onClose }: { group?: 
 
   if (step !== "options") {
     const list = step === "template" ? templates : regular;
+    // Their own templates, then YogaGeek's by goal, as in the app
+    const goals = step === "template" ? [...new Set(libraryTemplates.map((t) => t.goal))] : [];
     return (
       <Modal title={step === "template" ? "Start from a template" : "Copy a sequence"} onClose={onClose}>
         <button className="back-link" onClick={() => setStep("options")}><Icon name="chevronLeft" size={18} />All options</button>
+        {step === "template" && list.length > 0 && goals.length > 0 && <h3 className="pick-heading">Your templates</h3>}
         <div className="pick-list">
           {list.map((sequence) => (
             <button key={sequence.id} className="pick-item" onClick={() => open(step === "template" ? sequenceFromTemplate(sequence, group) : { ...duplicateSequence(sequence), group })}>
@@ -41,6 +44,22 @@ export function NewSequenceDialog({ group = DEFAULT_GROUP, onClose }: { group?: 
             </button>
           ))}
         </div>
+        {goals.map((goal) => (
+          <div key={goal}>
+            <h3 className="pick-heading">{goal}</h3>
+            <div className="pick-list">
+              {libraryTemplates.filter((t) => t.goal === goal).map((template) => (
+                <button key={template.id} className="pick-item" onClick={() => open(sequenceFromLibraryTemplate(template, group))}>
+                  <div>
+                    <strong>{template.name}</strong>
+                    <span className="muted">{template.minutes} min · {templatePoseIds(template).length} poses · {template.level}</span>
+                  </div>
+                  <Icon name="chevronRight" />
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </Modal>
     );
   }
@@ -57,8 +76,10 @@ export function NewSequenceDialog({ group = DEFAULT_GROUP, onClose }: { group?: 
     },
     {
       title: "From a template",
-      detail: templates.length ? "Start from one of your saved templates" : "Save a sequence as a template in My Sequences to start new ones from it",
-      art: <TemplateArt poses={art.template} />, onSelect: () => setStep("template"), disabled: !templates.length,
+      detail: templates.length ? "Start from one of your saved templates or one of YogaGeek's"
+        : libraryTemplates.length ? "Start from one of YogaGeek's ready-made sequences"
+        : "Save a sequence as a template in My Sequences to start new ones from it",
+      art: <TemplateArt poses={art.template} />, onSelect: () => setStep("template"), disabled: !templates.length && !libraryTemplates.length,
     },
   ];
 

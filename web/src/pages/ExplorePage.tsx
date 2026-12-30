@@ -3,18 +3,23 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../data/auth";
 import { useData } from "../data/store";
 import { useAccountLinks } from "../components/guest";
+import { useSearchLog } from "../components/analytics";
 import { PageHeader } from "../components/Layout";
 import { DifficultyBadge, PoseCard, PoseImage } from "../components/PoseImage";
 import { EmptyState, Modal, PageLoading } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { GUEST_POSE_LIMIT, guestPosesOpened } from "../lib/guestPoses";
-import { searchPoses } from "../lib/poseSearch";
+import { searchAll } from "../lib/poseFinder";
+import { SEARCH_SEQUENCE_ID, sequenceForQuery } from "../lib/searchSequence";
 import { DIFFICULTIES, POSE_CATEGORIES, type Pose } from "../lib/models";
+
+/** Searches to show what can be typed besides a pose's name */
+const SEARCH_IDEAS = ["warm-up", "easy", "core", "legs", "upper body", "hip openers", "relaxing", "lunge"];
 
 /** The pose library, free for everyone; search and filters live in the address so Back keeps them */
 export function ExplorePage() {
   const { user } = useAuth();
-  const { poses, posesLoaded } = useData();
+  const { poses, posesLoaded, templates } = useData();
   const [params, setParams] = useSearchParams();
   const search = params.get("q") ?? "";
   const category = params.get("category") ?? "";
@@ -32,10 +37,28 @@ export function ExplorePage() {
   const guestLimitReached = opened.length >= GUEST_POSE_LIMIT;
   const [asking, setAsking] = useState<Pose | null>(null);
 
-  const results = useMemo(() => {
+  // Poses by name, and the ones for what the search asks for, like "easy core" or "upper body"
+  const { byName, found, meaning, foundFirst } = useMemo(() => {
     const filtered = poses.filter((p) => (!category || p.categories.includes(category)) && (!difficulty || p.difficulty === difficulty));
-    return searchPoses(search, filtered);
+    return searchAll(search, filtered);
   }, [poses, search, category, difficulty]);
+  useSearchLog(search, byName.length + found.length, meaning, "explore");
+  // A sequence for the search can be made when a template has some of its poses
+  const makeable = useMemo(() => !!search.trim() && !!sequenceForQuery(search, poses, templates), [search, poses, templates]);
+
+  const isMasked = (pose: Pose) => !opened.includes(pose.id);
+  const grid = (list: Pose[], showUnlock: boolean) =>
+    guestLimitReached ? (
+      <div className="pose-grid">
+        {list.filter((pose) => !isMasked(pose)).map((pose) => <PoseCard key={pose.id} pose={pose} />)}
+        {showUnlock && list.some(isMasked) && <GuestUnlock total={poses.length} />}
+        {list.filter(isMasked).map((pose) => <MaskedPoseCard key={pose.id} pose={pose} onOpen={() => setAsking(pose)} />)}
+      </div>
+    ) : (
+      <div className="pose-grid">
+        {list.map((pose) => <PoseCard key={pose.id} pose={pose} />)}
+      </div>
+    );
 
   return (
     <div className="page">
@@ -48,7 +71,7 @@ export function ExplorePage() {
             type="search"
             value={search}
             onChange={(e) => update("q", e.target.value)}
-            placeholder="Search in English or Sanskrit — “warrior 2”, “shirshasana”"
+            placeholder="Search by name, or by what you're after — “warrior 2”, “easy core”"
             aria-label="Search poses"
           />
         </label>
@@ -62,9 +85,27 @@ export function ExplorePage() {
         </select>
       </div>
 
+      {!search && (
+        <div className="search-ideas">
+          <span className="muted">Try</span>
+          {SEARCH_IDEAS.map((idea) => <button key={idea} type="button" className="chip chip-button" onClick={() => update("q", idea)}>{idea}</button>)}
+        </div>
+      )}
+
+      {makeable && (
+        <Link className="make-sequence" to={`/templates/${SEARCH_SEQUENCE_ID}?${new URLSearchParams({ q: search.trim() })}`}>
+          <span className="make-sequence-icon"><Icon name="templates" size={20} /></span>
+          <span>
+            <strong>Make a sequence for “{search.trim()}”</strong>
+            <small>From YogaGeek's templates, a whole section at a time</small>
+          </span>
+          <Icon name="chevronRight" size={18} />
+        </Link>
+      )}
+
       {!posesLoaded ? (
         <PageLoading />
-      ) : results.length === 0 ? (
+      ) : byName.length === 0 && found.length === 0 ? (
         <EmptyState
           icon="search"
           title="No poses found"
@@ -74,17 +115,34 @@ export function ExplorePage() {
         </EmptyState>
       ) : (
         <>
-          {(search || category || difficulty) && <p className="results-count">{results.length} {results.length === 1 ? "pose" : "poses"}</p>}
-          {guestLimitReached ? (
-            <div className="pose-grid">
-              {results.filter((pose) => opened.includes(pose.id)).map((pose) => <PoseCard key={pose.id} pose={pose} />)}
-              {results.some((pose) => !opened.includes(pose.id)) && <GuestUnlock total={poses.length} />}
-              {results.filter((pose) => !opened.includes(pose.id)).map((pose) => <MaskedPoseCard key={pose.id} pose={pose} onOpen={() => setAsking(pose)} />)}
-            </div>
-          ) : (
-            <div className="pose-grid">
-              {results.map((pose) => <PoseCard key={pose.id} pose={pose} />)}
-            </div>
+          {!foundFirst && byName.length > 0 && (
+            <>
+              {(search || category || difficulty) && (
+                <p className="results-count">{poseCount(byName.length)}{found.length > 0 && " by name"}</p>
+              )}
+              {grid(byName, true)}
+            </>
+          )}
+          {found.length > 0 && (
+            <section className={`related-results ${foundFirst ? "first" : ""}`}>
+              <div className="related-head">
+                <h2>{foundFirst ? "Poses for your search" : "More for your search"}</h2>
+                <div className="meaning">
+                  {meaning.map((m) => <span key={m} className="chip chip-accent">{m}</span>)}
+                  <span className="muted">{poseCount(found.length)}</span>
+                </div>
+              </div>
+              {grid(found, foundFirst || !byName.some(isMasked))}
+            </section>
+          )}
+          {foundFirst && byName.length > 0 && (
+            <section className="related-results">
+              <div className="related-head">
+                <h2>By name</h2>
+                <div className="meaning"><span className="muted">{poseCount(byName.length)}</span></div>
+              </div>
+              {grid(byName, !found.some(isMasked))}
+            </section>
           )}
         </>
       )}
@@ -92,6 +150,8 @@ export function ExplorePage() {
     </div>
   );
 }
+
+const poseCount = (count: number) => `${count} ${count === 1 ? "pose" : "poses"}`;
 
 /** Sits between the poses a guest has opened and the masked rest */
 function GuestUnlock({ total }: { total: number }) {

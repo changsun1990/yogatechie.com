@@ -1,10 +1,12 @@
 // Practice playback, following the iPhone app's PracticeViewModel: each section runs on its own pose timers,
 // on one timer for the whole section, or in free flow without a timer, depending on which durations are set.
-// A section repeated for several rounds, and a pose repeated several times, are steps of their own
+// A section repeated for several rounds, a pose repeated several times, and each side of a one-sided pose done on
+// both are steps of their own
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { plainCue } from "../../lib/cueMarkdown";
 import { displayName, repetitionsOf, type Pose, type PoseEntry, type Sequence } from "../../lib/models";
 import { MusicPlayer } from "../../lib/music";
+import { SIDE_NAMES, entryCues, isOneSided, roundSides, type Side } from "../../lib/sides";
 import { PhraseSpeaker, chime, spoken } from "../../lib/speech";
 
 export type TimingMode = "perPose" | "sectionLevel" | "flow";
@@ -26,6 +28,8 @@ export interface FlatPose {
   /** Which time in a row for the pose, from 1, of how many */
   rep: number;
   reps: number;
+  /** For a one-sided pose, the side this step works */
+  side?: Side;
 }
 
 function loadVoice(): PracticeVoice {
@@ -44,10 +48,12 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
       const rounds = repetitionsOf(section);
       return Array.from({ length: rounds }, (_, round) => section.poses.flatMap((entry) => {
         const reps = repetitionsOf(entry);
-        return Array.from({ length: reps }, (_, rep) => ({
-          sectionIndex, sectionId: section.id, sectionName: section.name, entry, pose: posesById.get(entry.poseId),
-          round: round + 1, rounds, rep: rep + 1, reps,
-        }));
+        const pose = posesById.get(entry.poseId);
+        return (roundSides(entry, round + 1, !!section.switchSides && rounds > 1, isOneSided(entry.poseId, pose)) ?? [undefined]).flatMap((side) =>
+          Array.from({ length: reps }, (_, rep) => ({
+            sectionIndex, sectionId: section.id, sectionName: section.name, entry, pose,
+            round: round + 1, rounds, rep: rep + 1, reps, side,
+          })));
       })).flat();
     }),
     [sequence, posesById],
@@ -114,10 +120,10 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
       phrases.push(`Round ${item.round} of ${item.rounds}`);
     }
     phrases.push(spoken(displayName(item.entry, item.pose)));
+    if (item.side) phrases.push(`${SIDE_NAMES[item.side]} side`);
     if (item.reps > 1) phrases.push(`${item.reps} times`);
     if (withCues) {
-      const cues = item.entry.customCues.length ? item.entry.customCues : item.pose?.sampleCues ?? [];
-      phrases.push(...cues.map(plainCue).filter(Boolean).map(spoken));
+      phrases.push(...entryCues(item.entry, item.pose, item.side).map(plainCue).filter(Boolean).map(spoken));
     }
     return phrases;
   }, [flat]);

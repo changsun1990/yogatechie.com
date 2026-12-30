@@ -34,6 +34,8 @@ export interface Pose {
   imageURL: string;
   categories: string[];
   difficulty: Difficulty;
+  /** Done one side at a time, like Warrior II, so a sequence can do it on both sides */
+  oneSided?: boolean;
 }
 
 const asString = (value: unknown, fallback = "") => (typeof value === "string" ? value : fallback);
@@ -96,6 +98,7 @@ export function parsePose(id: string, data: DocumentData): Pose | null {
     imageURL: imageURL(data.imageURL),
     categories: categories.length ? categories : ["Standing"],
     difficulty,
+    ...(data.oneSided === true ? { oneSided: true } : {}),
   };
 }
 
@@ -119,7 +122,16 @@ export interface PoseEntry {
   repetitions?: number;
   /** Shows the photo mirrored, so the pose faces the same way as the ones around it. Not in the iPhone app yet */
   mirrored?: boolean;
+  /** For a pose done one side at a time, the side this one works, or both in order, "right-left" or "left-right"
+   * (see sides.ts). Not in the iPhone app yet */
+  side?: EntrySide;
 }
+
+export const ENTRY_SIDES = ["right", "left", "right-left", "left-right"] as const;
+export type EntrySide = (typeof ENTRY_SIDES)[number];
+
+/** Whether a pose works both sides, one after the other */
+export const worksBothSides = (entry: PoseEntry) => entry.side === "right-left" || entry.side === "left-right";
 
 export interface Section {
   id: string;
@@ -129,6 +141,8 @@ export interface Section {
   sectionDuration?: number;
   /** Rounds of the section's poses, 2 or more. Not in the iPhone app yet */
   repetitions?: number;
+  /** Each round after the first works the other side of the one-sided poses, so 2 rounds do right then left */
+  switchSides?: boolean;
 }
 
 export interface Sequence {
@@ -191,6 +205,7 @@ function parsePoseEntry(data: DocumentData): PoseEntry | null {
   const repetitions = asRepetitions(data.repetitions);
   if (repetitions) entry.repetitions = repetitions;
   if (data.mirrored === true) entry.mirrored = true;
+  if (ENTRY_SIDES.includes(data.side)) entry.side = data.side;
   return entry;
 }
 
@@ -207,6 +222,7 @@ function parseSections(value: unknown): Section[] {
     if (sectionDuration !== undefined) section.sectionDuration = sectionDuration;
     const repetitions = asRepetitions(data.repetitions);
     if (repetitions) section.repetitions = repetitions;
+    if (data.switchSides === true) section.switchSides = true;
     return [section];
   });
 }
@@ -226,6 +242,18 @@ export function parseSequence(id: string, data: DocumentData): Sequence | null {
   };
 }
 
+/** A pose in a section, as sequences and YogaGeek's templates both store it */
+export function encodePoseEntry(pose: PoseEntry): DocumentData {
+  const data: DocumentData = { id: pose.id, poseId: pose.poseId, customCues: pose.customCues, notes: pose.notes, breath: pose.breath };
+  if (pose.duration !== undefined) data.duration = pose.duration;
+  if (pose.customName !== undefined) data.customName = pose.customName;
+  if (pose.customSanskrit !== undefined) data.customSanskrit = pose.customSanskrit;
+  if (pose.repetitions) data.repetitions = pose.repetitions;
+  if (pose.mirrored) data.mirrored = true;
+  if (pose.side) data.side = pose.side;
+  return data;
+}
+
 /** A sequence as stored inside a shared sequence, and the body of a private one */
 export function encodeSequenceMap(sequence: Sequence): DocumentData {
   const data: DocumentData = {
@@ -235,20 +263,11 @@ export function encodeSequenceMap(sequence: Sequence): DocumentData {
       const sectionData: DocumentData = {
         id: section.id,
         name: section.name,
-        poses: section.poses.map((pose) => {
-          const poseData: DocumentData = {
-            id: pose.id, poseId: pose.poseId, customCues: pose.customCues, notes: pose.notes, breath: pose.breath,
-          };
-          if (pose.duration !== undefined) poseData.duration = pose.duration;
-          if (pose.customName !== undefined) poseData.customName = pose.customName;
-          if (pose.customSanskrit !== undefined) poseData.customSanskrit = pose.customSanskrit;
-          if (pose.repetitions) poseData.repetitions = pose.repetitions;
-          if (pose.mirrored) poseData.mirrored = true;
-          return poseData;
-        }),
+        poses: section.poses.map(encodePoseEntry),
       };
       if (section.sectionDuration !== undefined) sectionData.sectionDuration = section.sectionDuration;
       if (section.repetitions) sectionData.repetitions = section.repetitions;
+      if (section.switchSides) sectionData.switchSides = true;
       return sectionData;
     }),
     group: sequence.group,
@@ -260,14 +279,130 @@ export function encodeSequenceMap(sequence: Sequence): DocumentData {
   return data;
 }
 
+// MARK: - Templates
+
+/** One of YogaGeek's ready-made sequences on the Templates page, kept in Firestore by the app repo's seed_templates.py */
+export interface SequenceTemplate {
+  id: string;
+  name: string;
+  description: string;
+  /** What it's for, such as "Morning Stretch"; the Templates page groups templates by it */
+  goal: string;
+  minutes: number;
+  level: string;
+  sections: TemplateSection[];
+  /** Where its goal comes on the Templates page, at its first template's place; within a goal, shorter templates come
+   * first, and this breaks ties */
+  order: number;
+  /** Shown to everyone once an admin has reviewed it; until then only admins see it */
+  published: boolean;
+}
+
+export interface TemplateSection {
+  name: string;
+  /** About how long it takes over all its rounds: its own time, its poses', or a share of the minutes */
+  seconds: number;
+  /** The poses with what an admin set for each, as in a sequence; older templates keep only the pose ids */
+  poses: PoseEntry[];
+  /** Seconds for each round, when an admin gave the section a time of its own */
+  sectionDuration?: number;
+  /** Rounds of the poses, 2 or more */
+  repetitions?: number;
+  /** Each round after the first works the other side of the one-sided poses */
+  switchSides?: boolean;
+}
+
+/** The levels an admin can choose from */
+export const TEMPLATE_LEVELS = ["Beginner", "All levels", "Intermediate", "Advanced"];
+
+export function parseTemplate(id: string, data: DocumentData): SequenceTemplate | null {
+  // A deleted template is hidden rather than removed, so seed_templates.py can tell
+  if (data.hidden === true || typeof data.name !== "string" || !Array.isArray(data.sections)) return null;
+  const sections = data.sections.flatMap((section: DocumentData): TemplateSection[] => {
+    // seed_templates.py keeps only the pose's id, as templates did before they could be changed pose by pose
+    const poses = Array.isArray(section?.poses)
+      ? section.poses.flatMap((p: unknown) => (typeof p === "string" ? [newPoseEntry(p)] : p && typeof p === "object" ? parsePoseEntry(p as DocumentData) ?? [] : []))
+      : [];
+    if (!poses.length) return [];
+    const parsed: TemplateSection = { name: asString(section.name), seconds: asNumber(section.seconds) ?? 0, poses };
+    const sectionDuration = asNumber(section.sectionDuration);
+    if (sectionDuration !== undefined) parsed.sectionDuration = sectionDuration;
+    const repetitions = asRepetitions(section.repetitions);
+    if (repetitions) parsed.repetitions = repetitions;
+    if (section.switchSides === true) parsed.switchSides = true;
+    return [parsed];
+  });
+  if (!sections.length) return null;
+  return {
+    id, name: data.name, description: asString(data.description), goal: asString(data.goal),
+    minutes: asNumber(data.minutes) ?? 0, level: asString(data.level), sections, order: asNumber(data.order) ?? 0,
+    published: data.published === true,
+  };
+}
+
+/** A goal's templates together, where its first one comes, shortest first; the same order as the app's */
+export function arrangeTemplates(templates: SequenceTemplate[]) {
+  const first = new Map<string, number>();
+  for (const t of templates) first.set(t.goal, Math.min(first.get(t.goal) ?? t.order, t.order));
+  const compare = (a: string | number, b: string | number) => (a < b ? -1 : a > b ? 1 : 0);
+  return [...templates].sort((a, b) =>
+    compare(first.get(a.goal) ?? 0, first.get(b.goal) ?? 0) || compare(a.goal, b.goal) || compare(a.minutes, b.minutes)
+    || compare(a.order, b.order) || compare(a.id, b.id));
+}
+
+export const templatePoseIds = (template: SequenceTemplate) => template.sections.flatMap((s) => s.poses.map((p) => p.poseId));
+
+/** Whether a section has a time of its own or poses with durations, rather than a share of a template's minutes */
+export const isTimedSection = (section: Pick<Section, "poses" | "sectionDuration">) =>
+  section.sectionDuration !== undefined || section.poses.some((p) => p.duration !== undefined);
+
+/**
+ * Splits the minutes between sections by their number of poses, rounded to 15 seconds, the longest section taking
+ * what rounding leaves; the same as seed_templates.py and the app (halves round to even, as Python's round does)
+ */
+export function templateSectionSeconds(poseCounts: number[], minutes: number): number[] {
+  return shareSeconds(poseCounts, minutes * 60);
+}
+
+function shareSeconds(poseCounts: number[], total: number): number[] {
+  const poses = poseCounts.reduce((sum, n) => sum + n, 0);
+  if (!poses) return poseCounts.map(() => 0);
+  const roundHalfEven = (x: number) => {
+    const floor = Math.floor(x);
+    const diff = x - floor;
+    if (Math.abs(diff - 0.5) < 1e-9) return floor % 2 === 0 ? floor : floor + 1;
+    return Math.round(x);
+  };
+  const seconds = poseCounts.map((n) => roundHalfEven((total * n) / poses / 15) * 15);
+  seconds[poseCounts.indexOf(Math.max(...poseCounts))] += total - seconds.reduce((sum, n) => sum + n, 0);
+  return seconds;
+}
+
+/**
+ * Each section's time over all its rounds: a section with a time of its own, or poses with durations, takes that
+ * long, and the others share what's left of the minutes by how many poses practice goes through; as in the app
+ */
+export function templateSectionTimes(sections: Section[], minutes: number): number[] {
+  const timed = sections.map((s) => (isTimedSection(s) ? sectionDuration(s) : undefined));
+  const untimed = timed.flatMap((t, i) => (t === undefined ? [i] : []));
+  const left = Math.max(0, minutes * 60 - timed.reduce<number>((sum, t) => sum + (t ?? 0), 0));
+  const shares = shareSeconds(untimed.map((i) => sections[i].poses.reduce((sum, p) => sum + timesThrough(p), 0) * repetitionsOf(sections[i])), left);
+  const seconds = timed.map((t) => t ?? 0);
+  untimed.forEach((i, n) => { seconds[i] = shares[n]; });
+  return seconds;
+}
+
 // MARK: - Durations and names
 
 export const displayName = (entry: PoseEntry, pose?: Pose) => entry.customName ?? pose?.nameEnglish ?? "Unknown Pose";
 export const displaySanskrit = (entry: PoseEntry, pose?: Pose) => entry.customSanskrit ?? pose?.nameSanskrit ?? "";
 
 export const repetitionsOf = (item: PoseEntry | Section) => item.repetitions ?? 1;
+
+/** How many times Practice goes through a pose: its repeats, on each side when it works both */
+export const timesThrough = (entry: PoseEntry) => repetitionsOf(entry) * (worksBothSides(entry) ? 2 : 1);
 /** One round of a section, from its poses' durations and repeats */
-export const sectionPoseDuration = (section: Section) => section.poses.reduce((sum, p) => sum + (p.duration ?? 0) * repetitionsOf(p), 0);
+export const sectionPoseDuration = (section: Section) => section.poses.reduce((sum, p) => sum + (p.duration ?? 0) * timesThrough(p), 0);
 /** A section's time over all its rounds */
 export const sectionDuration = (section: Section) => (section.sectionDuration ?? sectionPoseDuration(section)) * repetitionsOf(section);
 

@@ -101,8 +101,11 @@ function namesOf(pose: Pose): Names {
   return names;
 }
 
-/** Poses matching `query`, best matches first; every pose when there's nothing to search for */
-export function searchPoses(query: string, poses: Pose[]): Pose[] {
+/**
+ * Poses matching `query`, best matches first; every pose when there's nothing to search for. Without `typos`, names
+ * must have the words as typed, for a search that isn't for a name ("core" isn't a misspelled "corpse")
+ */
+export function searchPoses(query: string, poses: Pose[], { typos: allowingTypos = true } = {}): Pose[] {
   const queryWords = words(query);
   if (!queryWords.length) return poses;
 
@@ -134,7 +137,7 @@ export function searchPoses(query: string, poses: Pose[]): Pose[] {
       const wordSound = querySounds[i];
       if (names.words.some((w) => wordMatches(w, word))) continue;
       if (wordSound && names.sanskritSounds.some((s) => s.includes(wordSound))) continue;
-      const limit = correctlySpelled.has(word) ? (word.length >= 8 ? 1 : 0) : allowedTypos(word);
+      const limit = !allowingTypos ? 0 : correctlySpelled.has(word) ? (word.length >= 8 ? 1 : 0) : allowedTypos(word);
       const candidates = names.words.map((w) => typos(word, w, limit));
       if (wordSound) candidates.push(...names.sanskritSounds.map((s) => typos(wordSound, s, limit)));
       const found = candidates.filter((c): c is number => c !== undefined);
@@ -145,9 +148,10 @@ export function searchPoses(query: string, poses: Pose[]): Pose[] {
   }
 
   return poses
-    .map((pose, index) => ({ pose, index, score: score(library[index]), length: pose.nameEnglish.length + pose.nameSanskrit.length }))
+    .map((pose, index) => ({ pose, score: score(library[index]), length: pose.nameEnglish.length + pose.nameSanskrit.length }))
     .filter((r): r is typeof r & { score: number } => r.score !== undefined)
-    // Among equally good matches, shorter names are closer to what was typed
-    .sort((a, b) => a.score - b.score || a.length - b.length || a.index - b.index)
+    // Among equally good matches, shorter names are closer to what was typed; then by id, whatever order the poses
+    // came in, as in the app
+    .sort((a, b) => a.score - b.score || a.length - b.length || (a.pose.id < b.pose.id ? -1 : a.pose.id > b.pose.id ? 1 : 0))
     .map((r) => r.pose);
 }

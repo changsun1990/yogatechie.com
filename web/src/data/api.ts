@@ -5,7 +5,7 @@ import {
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "../firebase";
-import { commentTree, encodeSequenceMap, parseComment, type Comment, type Sequence } from "../lib/models";
+import { commentTree, encodePoseEntry, encodeSequenceMap, parseComment, type Comment, type Sequence, type SequenceTemplate } from "../lib/models";
 
 // MARK: - Sequences
 
@@ -16,6 +16,36 @@ export async function saveSequence(uid: string, sequence: Sequence, isNew: boole
 }
 
 export const deleteSequence = (sequenceId: string) => deleteDoc(doc(db, "user_sequences", sequenceId));
+
+// MARK: - YogaGeek's templates (admins only)
+
+/** Saves a new or changed template for everyone; marked as changed in the app, so seed_templates.py leaves it be */
+export async function saveLibraryTemplate(uid: string, template: SequenceTemplate) {
+  await setDoc(doc(db, "sequence_templates", template.id), {
+    name: template.name,
+    description: template.description,
+    goal: template.goal,
+    minutes: template.minutes,
+    level: template.level,
+    order: template.order,
+    published: template.published,
+    sections: template.sections.map((s) => ({
+      name: s.name,
+      seconds: s.seconds,
+      poses: s.poses.map(encodePoseEntry),
+      ...(s.sectionDuration !== undefined ? { sectionDuration: s.sectionDuration } : {}),
+      ...(s.repetitions ? { repetitions: s.repetitions } : {}),
+      ...(s.switchSides ? { switchSides: true } : {}),
+    })),
+    editedInApp: true,
+    updatedBy: uid,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+/** Takes the template off the Templates page for everyone; it's hidden rather than removed, as in the app */
+export const deleteLibraryTemplate = (uid: string, templateId: string) =>
+  updateDoc(doc(db, "sequence_templates", templateId), { hidden: true, updatedBy: uid, updatedAt: serverTimestamp() });
 
 export async function addGroup(uid: string, name: string) {
   await setDoc(doc(collection(db, "user_groups")), { userId: uid, name, createdAt: serverTimestamp() });

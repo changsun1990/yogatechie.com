@@ -7,6 +7,7 @@ import { useData } from "../../data/store";
 import { SequenceMeta } from "../../components/cards";
 import { Icon } from "../../components/Icon";
 import { PoseImage } from "../../components/PoseImage";
+import { SideBadge } from "../../components/SideBadge";
 import { PremiumLocked, usePremium } from "../../components/premium";
 import { Avatar, CueText, EmptyState, Modal, PageLoading, Spinner, useToast } from "../../components/ui";
 import { track } from "../../lib/analytics";
@@ -90,6 +91,7 @@ export function SharedSequencePage() {
                       <span className="pose-row-title">
                         <strong>{displayName(entry, pose)}</strong>
                         {repetitionsOf(entry) > 1 && <span className="reps-badge">×{repetitionsOf(entry)}</span>}
+                        <SideBadge entry={entry} pose={pose} switchSides={!!section.switchSides && repetitionsOf(section) > 1} />
                       </span>
                       {displaySanskrit(entry, pose) && <span className="sanskrit">{displaySanskrit(entry, pose)}</span>}
                       {entry.breath && <span className="small"><Icon name="wind" size={13} /> {entry.breath}</span>}

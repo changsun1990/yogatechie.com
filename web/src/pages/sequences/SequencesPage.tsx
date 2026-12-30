@@ -1,30 +1,34 @@
-import { useState } from "react";
+import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { addGroup, deleteGroup, deleteSequence, saveSequence } from "../../data/api";
 import { useUser } from "../../data/auth";
 import { useData } from "../../data/store";
 import { PageHeader } from "../../components/Layout";
-import { SequenceCard } from "../../components/cards";
-import { Icon } from "../../components/Icon";
+import { Icon, type IconName } from "../../components/Icon";
 import { PremiumLocked, usePremium } from "../../components/premium";
 import { ConfirmDialog, EmptyState, Menu, Modal, PageLoading, useToast } from "../../components/ui";
-import { DEFAULT_GROUP, type Sequence } from "../../lib/models";
+import { formatDuration } from "../../lib/format";
+import { groupColor, groupStyle } from "../../lib/groupStyle";
+import { DEFAULT_GROUP, sequenceDuration, sequencePoseCount, type Pose, type Sequence } from "../../lib/models";
 import { duplicateSequence, templateFrom } from "../../lib/sequenceOps";
+import { ViewToggle, useCardView } from "../../components/ViewToggle";
 import { NewSequenceDialog } from "./NewSequenceDialog";
+import { PoseBubbles, SequenceCover } from "./SequenceCover";
 import { ShareSequenceDialog } from "./ShareSequenceDialog";
 
 export function SequencesPage() {
   const user = useUser();
-  const { sequences, groups, sequencesLoaded } = useData();
+  const { sequences, groups, sequencesLoaded, posesById } = useData();
   const { isPremium, billingLoaded } = usePremium();
   const navigate = useNavigate();
   const toast = useToast();
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [newIn, setNewIn] = useState<string | null>(null);
   const [naming, setNaming] = useState(false);
   const [groupName, setGroupName] = useState("");
   const [deleting, setDeleting] = useState<{ kind: "sequence"; sequence: Sequence } | { kind: "group"; name: string } | null>(null);
   const [sharing, setSharing] = useState<Sequence | null>(null);
+  // Each group as a shelf to scroll through, or as a list for someone with many sequences
+  const [view, setView] = useCardView("sequencesView");
 
   if (!billingLoaded) return <PageLoading />;
   if (!isPremium) {
@@ -59,20 +63,41 @@ export function SequencesPage() {
     ]} />
   );
 
-  const toggle = (group: string) => setCollapsed((current) => {
-    const next = new Set(current);
-    if (next.has(group)) next.delete(group);
-    else next.add(group);
-    return next;
+  // The sequence worked on last, at the top
+  const latest = regular.reduce<Sequence | undefined>((last, s) => (!last || s.updatedAt > last.updatedAt ? s : last), undefined);
+  const propsFor = (sequence: Sequence) => ({
+    sequence,
+    icon: groupStyle(sequence.group || DEFAULT_GROUP, groups).icon,
+    posesById,
+    onOpen: () => navigate(`/sequences/${sequence.id}`),
+    onPractice: () => navigate(`/practice/${sequence.id}`),
+    actions: actionsFor(sequence),
   });
+  /** A group's sequences, or the user's templates, as cards on a shelf or rows in a list, then one for a new one */
+  const cards = (list: Sequence[], group?: string) => view === "list" ? (
+    <div className="card-list">
+      {list.map((sequence) => <SequenceRow key={sequence.id} {...propsFor(sequence)} />)}
+      {group && <button className="card-list-new" onClick={() => setNewIn(group)}><Icon name="plus" size={18} />New sequence</button>}
+    </div>
+  ) : (
+    <div className="shelf-row">
+      {list.map((sequence) => <SequenceShelfCard key={sequence.id} {...propsFor(sequence)} />)}
+      {group && (
+        <button className="shelf-card new-sequence-card" onClick={() => setNewIn(group)}>
+          <span><Icon name="plus" size={24} /></span>New sequence
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className="page">
       <PageHeader
         title="My Sequences"
-        subtitle={regular.length ? `${regular.length} ${regular.length === 1 ? "sequence" : "sequences"} in ${groups.length} ${groups.length === 1 ? "group" : "groups"}` : undefined}
+        subtitle="Your own flows, ready to practice."
         actions={
           <>
+            <ViewToggle view={view} onChange={setView} />
             <button className="btn btn-secondary" onClick={() => setNaming(true)}><Icon name="folderPlus" />New Group</button>
             <button className="btn btn-primary" onClick={() => setNewIn(DEFAULT_GROUP)}><Icon name="plus" />Create Sequence</button>
           </>
@@ -95,53 +120,52 @@ export function SequencesPage() {
           Create your first sequence, or a group to organize them.
         </EmptyState>
       ) : (
-        <div className="group-list">
+        <>
+          {latest && (
+            <section className="latest-sequence" style={groupColor(latest.group || DEFAULT_GROUP, groups)}>
+              <h2>Pick up where you left off</h2>
+              <LatestCard
+                sequence={latest}
+                icon={groupStyle(latest.group || DEFAULT_GROUP, groups).icon}
+                posesById={posesById}
+                onOpen={() => navigate(`/sequences/${latest.id}`)}
+                onPractice={() => navigate(`/practice/${latest.id}`)}
+              />
+            </section>
+          )}
+
+          {/* Each group in its color, newest first */}
           {groups.map((group) => {
-            const inGroup = regular.filter((s) => (s.group || DEFAULT_GROUP) === group);
-            const open = !collapsed.has(group);
+            const inGroup = regular.filter((s) => (s.group || DEFAULT_GROUP) === group).sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+            const style = groupStyle(group, groups);
             return (
-              <section key={group} className="group">
-                <header className="group-header">
-                  <button className="group-toggle" onClick={() => toggle(group)} aria-expanded={open}>
-                    <Icon name="folder" />
-                    <span className="group-name">{group}</span>
-                    <span className="muted">{inGroup.length}</span>
-                    <Icon name={open ? "chevronDown" : "chevronRight"} size={18} className="muted" />
-                  </button>
-                  <button className="btn btn-ghost btn-sm" onClick={() => setNewIn(group)}><Icon name="plus" size={16} />Add</button>
-                  <Menu items={[{ label: "Delete Group", icon: "trash", destructive: true, onSelect: () => setDeleting({ kind: "group", name: group }) }]} />
+              <section key={group} className="goal-shelf" style={groupColor(group, groups)}>
+                <header>
+                  <span className="goal-icon"><Icon name={style.icon} size={17} /></span>
+                  <h2>{group}</h2>
+                  <span className="muted">{inGroup.length}</span>
+                  <Menu items={[
+                    { label: "New sequence", icon: "plus", onSelect: () => setNewIn(group) },
+                    "divider",
+                    { label: "Delete group", icon: "trash", destructive: true, onSelect: () => setDeleting({ kind: "group", name: group }) },
+                  ]} label={`${group} options`} />
                 </header>
-                {open && (
-                  inGroup.length ? (
-                    <div className="sequence-grid">
-                      {inGroup.map((s) => <SequenceCard key={s.id} sequence={s} onOpen={() => navigate(`/sequences/${s.id}`)} actions={actionsFor(s)} />)}
-                    </div>
-                  ) : (
-                    <button className="add-tile" onClick={() => setNewIn(group)}><Icon name="plus" />Add a sequence to {group}</button>
-                  )
-                )}
+                {cards(inGroup, group)}
               </section>
             );
           })}
 
           {templates.length > 0 && (
-            <section className="group">
-              <header className="group-header">
-                <button className="group-toggle" onClick={() => toggle("__templates")} aria-expanded={!collapsed.has("__templates")}>
-                  <Icon name="template" />
-                  <span className="group-name">Templates</span>
-                  <span className="muted">{templates.length}</span>
-                  <Icon name={collapsed.has("__templates") ? "chevronRight" : "chevronDown"} size={18} className="muted" />
-                </button>
+            <section className="goal-shelf" style={{ "--goal": "#7ba688" } as CSSProperties}>
+              <header>
+                <span className="goal-icon"><Icon name="template" size={17} /></span>
+                <h2>Your templates</h2>
+                <span className="muted">{templates.length}</span>
               </header>
-              {!collapsed.has("__templates") && (
-                <div className="sequence-grid">
-                  {templates.map((s) => <SequenceCard key={s.id} sequence={s} onOpen={() => navigate(`/sequences/${s.id}`)} actions={actionsFor(s)} />)}
-                </div>
-              )}
+              {cards(templates)}
             </section>
           )}
-        </div>
+        </>
       )}
 
       {newIn && <NewSequenceDialog group={newIn} onClose={() => setNewIn(null)} />}
@@ -186,5 +210,109 @@ export function SequencesPage() {
         />
       )}
     </div>
+  );
+}
+
+/** What a card says about a sequence's size */
+const sizeOf = (sequence: Sequence) => {
+  const poses = sequencePoseCount(sequence), sections = sequence.sections.length;
+  return `${poses} ${poses === 1 ? "pose" : "poses"} · ${sections} ${sections === 1 ? "section" : "sections"}`;
+};
+
+const playable = (sequence: Sequence) => sequence.sections.some((s) => s.poses.length);
+const durationOf = (sequence: Sequence) => formatDuration(sequenceDuration(sequence)) || undefined;
+const posesOf = (sequence: Sequence) => {
+  const count = sequencePoseCount(sequence);
+  return `${count} ${count === 1 ? "pose" : "poses"}`;
+};
+
+interface CardProps {
+  sequence: Sequence;
+  icon: IconName;
+  posesById: Map<string, Pose>;
+  onOpen: () => void;
+  onPractice: () => void;
+  actions: ReactNode;
+}
+
+/** Opens the sequence from anywhere on the card but its own buttons */
+const opener = (name: string, onOpen: () => void) => ({
+  onClick: onOpen,
+  role: "button",
+  tabIndex: 0,
+  "aria-label": name,
+  onKeyDown: (e: KeyboardEvent) => e.key === "Enter" && e.target === e.currentTarget && onOpen(),
+});
+
+function PlayButton({ name, onPractice, className = "collage-play" }: { name: string; onPractice: () => void; className?: string }) {
+  return (
+    <button className={className} aria-label={`Practice ${name}`} onClick={(e) => { e.stopPropagation(); onPractice(); }}>
+      <Icon name="play" size={15} filled />
+    </button>
+  );
+}
+
+/** One of the user's sequences on its group's shelf: its cover with the name on it, then its first poses as circles */
+function SequenceShelfCard({ sequence, icon, posesById, onOpen, onPractice, actions }: CardProps) {
+  const name = sequence.name || "Untitled sequence";
+  const duration = durationOf(sequence);
+  return (
+    <article className="shelf-card sequence-shelf-card" {...opener(name, onOpen)}>
+      <SequenceCover sequence={sequence} posesById={posesById} icon={icon} className="card-cover">
+        {duration && <span className="minutes-badge"><Icon name="clock" size={13} />{duration}</span>}
+        <strong className="cover-title">{name}</strong>
+      </SequenceCover>
+      {playable(sequence) && <PlayButton name={name} onPractice={onPractice} />}
+      <div className="sequence-card-foot">
+        <PoseBubbles sequence={sequence} posesById={posesById} shown={3} />
+        <span className="muted">{posesOf(sequence)}</span>
+        <span onClick={(e) => e.stopPropagation()}>{actions}</span>
+      </div>
+    </article>
+  );
+}
+
+/** One of the user's sequences as a row, for the list view */
+function SequenceRow({ sequence, icon, posesById, onOpen, onPractice, actions }: CardProps) {
+  const name = sequence.name || "Untitled sequence";
+  return (
+    <article className="card-list-row" {...opener(name, onOpen)}>
+      <SequenceCover sequence={sequence} posesById={posesById} icon={icon} fade={0.4} className="row-cover" />
+      <span className="card-list-text">
+        <strong>{name}</strong>
+        <span className="muted">{[durationOf(sequence), sizeOf(sequence)].filter(Boolean).join(" · ")}</span>
+      </span>
+      {playable(sequence) && <PlayButton name={name} onPractice={onPractice} className="row-play" />}
+      <span onClick={(e) => e.stopPropagation()}>{actions}</span>
+    </article>
+  );
+}
+
+/** The last sequence changed, large, with Practice right there */
+function LatestCard({ sequence, icon, posesById, onOpen, onPractice }: Omit<CardProps, "actions">) {
+  const name = sequence.name || "Untitled sequence";
+  const duration = durationOf(sequence);
+  return (
+    <article className="latest-card" {...opener(name, onOpen)}>
+      <SequenceCover sequence={sequence} posesById={posesById} icon={icon} className="latest-cover">
+        <span className="latest-chips">
+          <span className="latest-group"><Icon name={icon} size={14} />{sequence.group || DEFAULT_GROUP}</span>
+          {duration && <span className="minutes-badge"><Icon name="clock" size={13} />{duration}</span>}
+        </span>
+        <strong className="cover-title">{name}</strong>
+      </SequenceCover>
+      <div className="latest-body">
+        {sequence.description && <p>{sequence.description}</p>}
+        <span className="latest-poses">
+          <PoseBubbles sequence={sequence} posesById={posesById} size={34} shown={5} />
+          <span className="muted">{sizeOf(sequence)}</span>
+        </span>
+        {playable(sequence) && (
+          <button className="btn btn-lg latest-practice" onClick={(e) => { e.stopPropagation(); onPractice(); }}>
+            <Icon name="play" size={18} filled />Practice
+          </button>
+        )}
+      </div>
+    </article>
   );
 }

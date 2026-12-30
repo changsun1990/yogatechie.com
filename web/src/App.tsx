@@ -15,6 +15,9 @@ import { SequencesPage } from "./pages/sequences/SequencesPage";
 import { SequenceEditorPage } from "./pages/sequences/SequenceEditorPage";
 import { GuidedBuilderPage } from "./pages/sequences/GuidedBuilderPage";
 import { PracticePage } from "./pages/practice/PracticePage";
+import { TemplatesPage } from "./pages/templates/TemplatesPage";
+import { TemplateDetailPage } from "./pages/templates/TemplateDetailPage";
+import { TemplateEditorPage } from "./pages/templates/TemplateEditorPage";
 import { CommunityPage } from "./pages/community/CommunityPage";
 import { SharedSequencePage } from "./pages/community/SharedSequencePage";
 import { PostPage } from "./pages/community/PostPage";
@@ -97,6 +100,8 @@ const router = createHashRouter([
               { path: "/", element: <Home /> },
               { path: "/explore", element: <ExplorePage /> },
               { path: "/poses/:poseId", element: <PoseDetailPage /> },
+              { path: "/templates", element: <TemplatesPage /> },
+              { path: "/templates/:templateId", element: <TemplateDetailPage /> },
               { path: "/premium", element: <PremiumPage /> },
               {
                 element: <AccountFeature feature="sequences" />,
@@ -115,13 +120,21 @@ const router = createHashRouter([
                   { path: "/community/posts/:postId", element: <PostPage /> },
                 ],
               },
-              { element: <SignedIn />, children: [{ path: "/profile", element: <ProfilePage /> }] },
+              {
+                element: <SignedIn />,
+                children: [
+                  { path: "/profile", element: <ProfilePage /> },
+                  { path: "/templates/new", element: <TemplateEditorPage /> },
+                  { path: "/templates/:templateId/edit", element: <TemplateEditorPage /> },
+                ],
+              },
             ],
           },
           {
             element: <SignedIn />,
             children: [
               { path: "/practice/shared/:sequenceId", element: <PracticePage shared /> },
+              { path: "/practice/template/:sequenceId", element: <PracticePage template /> },
               { path: "/practice/:sequenceId", element: <PracticePage /> },
             ],
           },
