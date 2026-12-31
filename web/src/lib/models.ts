@@ -209,7 +209,7 @@ function parsePoseEntry(data: DocumentData): PoseEntry | null {
   return entry;
 }
 
-function parseSections(value: unknown): Section[] {
+export function parseSections(value: unknown): Section[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((data: DocumentData) => {
     const id = asString(data?.id);

@@ -23,6 +23,7 @@ import { SharedSequencePage } from "./pages/community/SharedSequencePage";
 import { PostPage } from "./pages/community/PostPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { PremiumPage } from "./pages/PremiumPage";
+import { WatchPage } from "./pages/WatchPage";
 
 function Splash() {
   return (
@@ -85,6 +86,8 @@ function Root() {
 }
 
 const router = createHashRouter([
+  // The 3D demo alone, for the iPhone app: no menus, and no analytics choice to make
+  { element: <Visitor />, children: [{ path: "/watch", element: <WatchPage /> }] },
   {
     element: <Root />,
     children: [

@@ -179,8 +179,15 @@ export async function openBillingPortal(): Promise<string> {
 
 // MARK: - Practice voice
 
+/** The iPhone app showing this page, which is signed in where the page isn't (pages/WatchPage.tsx) */
+interface InTheApp {
+  webkit?: { messageHandlers?: { yogageekVoice?: { postMessage(message: { texts: string[] }): Promise<(string | null)[]> } } };
+}
+
 /** Download links for natural-voice recordings of each phrase (null where one couldn't be made) */
 export async function recordingURLs(texts: string[]): Promise<(string | null)[]> {
+  const app = (window as InTheApp).webkit?.messageHandlers?.yogageekVoice;
+  if (app) return app.postMessage({ texts });
   const { data } = await httpsCallable<{ texts: string[] }, { urls: (string | null)[] }>(functions, "synthesizeSpeech", { timeout: 60_000 })({ texts });
   return data.urls;
 }
