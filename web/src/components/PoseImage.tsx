@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Pose } from "../lib/models";
+import { Icon } from "./Icon";
 
 /** A pose's photo, or a soft placeholder when there isn't one (or it doesn't load); `mirrored` flips it to face the other way */
 export function PoseImage({ pose, className = "", alt, mirrored = false }: { pose?: Pose; className?: string; alt?: string; mirrored?: boolean }) {
@@ -25,6 +26,12 @@ export function PoseImage({ pose, className = "", alt, mirrored = false }: { pos
 
 export function DifficultyBadge({ difficulty }: { difficulty: string }) {
   return <span className={`difficulty difficulty-${difficulty.toLowerCase()}`}>{difficulty}</span>;
+}
+
+/** On the poses YogaGeek's templates use most */
+export function PopularFlame({ templates }: { templates: number }) {
+  const label = `Popular: in ${templates} of YogaGeek's templates`;
+  return <span className="popular-flame" role="img" title={label} aria-label={label}><Icon name="flame" size={14} filled /></span>;
 }
 
 export function PoseCard({ pose }: { pose: Pose }) {

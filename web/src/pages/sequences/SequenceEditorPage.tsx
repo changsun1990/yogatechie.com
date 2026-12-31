@@ -276,6 +276,7 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
       {pickingFor && (
         <PosePickerDialog
           sectionName={pickingFor.name || "section"}
+          place={{ sections: draft.sections, index: draft.sections.findIndex((s) => s.id === pickingFor.id) }}
           onClose={() => setPickingFor(null)}
           onAdd={(entries) => addPoses(entries, pickingFor.id)}
         />

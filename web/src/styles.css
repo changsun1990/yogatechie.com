@@ -1416,3 +1416,11 @@ a.dropdown-option { color: inherit; text-decoration: none; }
 .shelf-card .not-published { position: absolute; right: 10px; top: 10px; background: color-mix(in srgb, var(--card) 80%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .shelf-card { position: relative; }
 .template-intro .not-published { margin-left: 10px; }
+
+/* Suggested poses and popular ones */
+.picker-divider.suggested { display: flex; align-items: center; gap: 6px; color: var(--green-dk); }
+.picker-row-text strong { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.picker-row-text strong > span:first-child { min-width: 0; }
+.popular-flame { display: inline-flex; flex: none; color: #e0703c; }
+.guided-suggestion { position: relative; }
+.guided-suggestion .popular-flame { position: absolute; top: 14px; right: 14px; padding: 4px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); }

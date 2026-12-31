@@ -4,41 +4,26 @@ import { saveSequence } from "../../data/api";
 import { useUser } from "../../data/auth";
 import { useData } from "../../data/store";
 import { Icon } from "../../components/Icon";
-import { PoseImage } from "../../components/PoseImage";
+import { PoseImage, PopularFlame } from "../../components/PoseImage";
 import { PremiumLocked, usePremium } from "../../components/premium";
 import { ConfirmDialog, Modal, PageLoading, useToast } from "../../components/ui";
 import { track } from "../../lib/analytics";
 import { searchPoses } from "../../lib/poseSearch";
+import { suggestPoses } from "../../lib/poseSuggestions";
 import { DEFAULT_GROUP, POSE_CATEGORIES, displayName, newId, newPoseEntry, newSection, type Pose, type PoseEntry, type Section } from "../../lib/models";
 import { addedPoseEntry } from "../../lib/sides";
 import { PosePickerDialog } from "./PosePickerDialog";
 
 // Guided creation, as in the iPhone app's GuidedSequenceBuilderView: choose a focus (a category, or the peak poses
-// to build toward) and a class length, then fill seven sections from suggestions. It saves at any point, with
-// empty sections kept to fill in later.
+// to build toward) and a class length, then fill seven sections from suggestions (lib/poseSuggestions.ts), which
+// follow on from the pose before and fit the section and the focus. It saves at any point, with empty sections kept
+// to fill in later.
 
 type Step = "start" | "focus" | "length" | "build";
 const STEPS: Step[] = ["start", "focus", "length", "build"];
 type StartingPoint = "category" | "peak";
 
 const SECTION_NAMES = ["Integration", "Sun A", "Sun B", "Core", "Standing and Balance", "Hip and Spine", "Surrender"];
-
-/** The categories each section's suggestions come from */
-const SECTION_CATEGORIES = [
-  ["Seated", "Restorative", "Prone"],
-  ["Standing", "Forward Bend"],
-  ["Standing", "Backbend"],
-  ["Core", "Prone"],
-  ["Standing", "Balance", "Arm Balance"],
-  ["Hip Opener", "Twist", "Inversion", "Bind"],
-  ["Restorative", "Seated", "Forward Bend"],
-];
-
-/** Where a pose goes when building around a category, by the pose's category */
-const CATEGORY_SECTION: Record<string, number> = {
-  Seated: 0, "Forward Bend": 1, Backbend: 2, Chest: 2, Core: 3, Prone: 3, Standing: 4, Balance: 4,
-  "Arm Balance": 4, "Hip Opener": 5, Twist: 5, Inversion: 5, Bind: 5, Restorative: 6,
-};
 
 const CLASS_LENGTHS = [
   { minutes: 15, feel: "A quick reset" },
@@ -49,15 +34,6 @@ const CLASS_LENGTHS = [
 ];
 
 const hasPhoto = (pose: Pose) => /^https?:\/\//.test(pose.imageURL);
-
-function shuffled<T>(items: T[]): T[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
 
 export function GuidedBuilderPage() {
   const { posesLoaded } = useData();
@@ -71,7 +47,7 @@ export function GuidedBuilderPage() {
 
 function GuidedBuilder() {
   const user = useUser();
-  const { poses, posesById } = useData();
+  const { poses, posesById, poseUse } = useData();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -120,15 +96,12 @@ function GuidedBuilder() {
     return candidates[0];
   }, [withPhotos]);
 
-  // Fresh suggestions for each section, drawn from its categories and the chosen focus
+  // Suggestions for the section, following on from the pose before, changing with each pose added
   const focus = start === "category" ? category : undefined;
-  const suggestions = useMemo(() => {
-    if (step !== "build") return [];
-    const wanted = SECTION_CATEGORIES[current] ?? [];
-    let pool = poses.filter((p) => p.categories.some((c) => wanted.includes(c) || c === focus));
-    if (pool.length < 6) pool = poses;
-    return shuffled(pool).slice(0, 10);
-  }, [poses, current, focus, step]);
+  const suggestions = useMemo(
+    () => (step === "build" ? suggestPoses({ sections, index: current, focus }, poses, posesById, poseUse, 10) : []),
+    [step, sections, current, focus, poses, posesById, poseUse],
+  );
 
   /** A name to start from, as in "45-Minute Hip Opener Flow" */
   const suggestedName = (() => {
@@ -185,17 +158,8 @@ function GuidedBuilder() {
     setStep("build");
   }
 
-  /** Adds to the section being built, or, building around a category, to the section the pose belongs in */
-  function addPose(entry: PoseEntry) {
-    const pose = posesById.get(entry.poseId);
-    let target = current;
-    if (focus && pose) {
-      const placed = pose.categories.includes(focus) ? CATEGORY_SECTION[focus] : pose.categories.map((c) => CATEGORY_SECTION[c]).find((i) => i !== undefined);
-      if (placed !== undefined) target = placed;
-    }
-    setSections((all) => all.map((s, i) => (i === target ? { ...s, poses: [...s.poses, entry] } : s)));
-    if (target !== current) toast.show(`Added to ${SECTION_NAMES[target]}`, "success");
-  }
+  /** Adds to the end of the section being built, as the suggestions for it expect */
+  const addPose = (entry: PoseEntry) => setSections((all) => all.map((s, i) => (i === current ? { ...s, poses: [...s.poses, entry] } : s)));
 
   const updateCurrent = (update: (poses: PoseEntry[]) => PoseEntry[]) =>
     setSections((all) => all.map((s, i) => (i === current ? { ...s, poses: update(s.poses) } : s)));
@@ -391,6 +355,7 @@ function GuidedBuilder() {
               {suggestions.slice(0, 6).map((pose) => (
                 <div key={pose.id} className="guided-suggestion">
                   <PoseImage pose={pose} alt="" />
+                  {poseUse.hot.has(pose.id) && <PopularFlame templates={poseUse.templates.get(pose.id) ?? 0} />}
                   <strong>{pose.nameEnglish}</strong>
                   <button className="icon-btn add" onClick={() => addPose(addedPoseEntry(pose))} aria-label={`Add ${pose.nameEnglish}`}><Icon name="plus" /></button>
                 </div>
@@ -421,7 +386,9 @@ function GuidedBuilder() {
           </div>
         </Modal>
       )}
-      {browsing && section && <PosePickerDialog sectionName={section.name} onClose={() => setBrowsing(false)} onAdd={(entries) => entries.forEach(addPose)} />}
+      {browsing && section && (
+        <PosePickerDialog sectionName={section.name} place={{ sections, index: current, focus }} onClose={() => setBrowsing(false)} onAdd={(entries) => entries.forEach(addPose)} />
+      )}
       {blocker.state === "blocked" && (
         <ConfirmDialog
           title="Leave without saving?"

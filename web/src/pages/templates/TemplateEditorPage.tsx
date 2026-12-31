@@ -285,6 +285,7 @@ function TemplateEditor({ initial }: { initial: SequenceTemplate | null }) {
       {pickingFor && (
         <PosePickerDialog
           sectionName={pickingFor.name || "section"}
+          place={{ sections: draft.sections, index: draft.sections.findIndex((s) => s.id === pickingFor.id) }}
           allowCustom={false}
           onClose={() => setPickingFor(null)}
           onAdd={(entries) => addPoses(entries, pickingFor.id)}

@@ -2,30 +2,38 @@ import { useMemo, useState } from "react";
 import { useData } from "../../data/store";
 import { Icon } from "../../components/Icon";
 import { useSearchLog } from "../../components/analytics";
-import { DifficultyBadge, PoseImage } from "../../components/PoseImage";
+import { DifficultyBadge, PoseImage, PopularFlame } from "../../components/PoseImage";
 import { Modal } from "../../components/ui";
 import { searchAll } from "../../lib/poseFinder";
+import { suggestPoses, type Place } from "../../lib/poseSuggestions";
 import { POSE_CATEGORIES, newId, newPoseEntry, type Pose, type PoseEntry } from "../../lib/models";
 import { addedPoseEntry } from "../../lib/sides";
 
-/** Adds library poses, or a pose of the user's own, to a section; stays open so several can be added */
-export function PosePickerDialog({ sectionName, onAdd, onClose, allowCustom = true }: {
+/**
+ * Adds library poses, or a pose of the user's own, to a section; stays open so several can be added. Before a search,
+ * the poses suggested for the section come first, changing with each pose added
+ */
+export function PosePickerDialog({ sectionName, place, onAdd, onClose, allowCustom = true }: {
   sectionName: string;
+  /** Where the poses go, as the sequence is now, for suggesting poses */
+  place?: Place;
   onAdd: (entries: PoseEntry[]) => void;
   onClose: () => void;
   /** Off for YogaGeek's templates, which use only library poses */
   allowCustom?: boolean;
 }) {
-  const { poses } = useData();
+  const { poses, posesById, poseUse } = useData();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [added, setAdded] = useState<string[]>([]);
 
+  const shown = useMemo(() => (category ? poses.filter((p) => p.categories.includes(category)) : poses), [poses, category]);
   // Every match is listed, by name first, then for what the search asks for ("core", "warm-up"); images load only as
   // rows scroll into view
-  const { byName, found, meaning, foundFirst } = useMemo(
-    () => searchAll(search, category ? poses.filter((p) => p.categories.includes(category)) : poses),
-    [poses, search, category],
+  const { byName, found, meaning, foundFirst } = useMemo(() => searchAll(search, shown), [shown, search]);
+  const suggestions = useMemo(
+    () => (place && !search.trim() ? suggestPoses(place, shown, posesById, poseUse) : []),
+    [place, search, shown, posesById, poseUse],
   );
   useSearchLog(search, byName.length + found.length, meaning, "add_pose");
   const [firstList, secondList] = foundFirst ? [found, byName] : [byName, found];
@@ -71,24 +79,40 @@ export function PosePickerDialog({ sectionName, onAdd, onClose, allowCustom = tr
       )}
 
       <div className="picker-list">
+        {suggestions.length > 0 && (
+          <>
+            <p className="picker-divider suggested"><Icon name="sparkles" size={14} />Suggested for {sectionName}</p>
+            {suggestions.map((pose) => (
+              <PickerRow key={`suggested-${pose.id}`} pose={pose} popular={poseUse.hot.has(pose.id) ? poseUse.templates.get(pose.id) : undefined}
+                onAdd={() => add(addedPoseEntry(pose), pose.nameEnglish)} />
+            ))}
+            <p className="picker-divider">All poses</p>
+          </>
+        )}
         {found.length > 0 && foundFirst && <p className="picker-divider">Poses for {meaning.join(" · ")}</p>}
-        {firstList.map((pose) => <PickerRow key={pose.id} pose={pose} onAdd={() => add(addedPoseEntry(pose), pose.nameEnglish)} />)}
+        {firstList.map((pose) => <PickerRow key={pose.id} pose={pose} popular={poseUse.hot.has(pose.id) ? poseUse.templates.get(pose.id) : undefined} onAdd={() => add(addedPoseEntry(pose), pose.nameEnglish)} />)}
         {secondList.length > 0 && firstList.length > 0 && (
           <p className="picker-divider">{foundFirst ? "By name" : `More for ${meaning.join(" · ")}`}</p>
         )}
-        {secondList.map((pose) => <PickerRow key={pose.id} pose={pose} onAdd={() => add(addedPoseEntry(pose), pose.nameEnglish)} />)}
+        {secondList.map((pose) => <PickerRow key={pose.id} pose={pose} popular={poseUse.hot.has(pose.id) ? poseUse.templates.get(pose.id) : undefined} onAdd={() => add(addedPoseEntry(pose), pose.nameEnglish)} />)}
         {firstList.length === 0 && secondList.length === 0 && <p className="muted center pad">No poses match.{allowCustom && " You can add it as your own pose above."}</p>}
       </div>
     </Modal>
   );
 }
 
-function PickerRow({ pose, onAdd }: { pose: Pose; onAdd: () => void }) {
+/** A pose to add */
+function PickerRow({ pose, popular, onAdd }: {
+  pose: Pose;
+  /** The templates using it, when it's one of the most used */
+  popular?: number;
+  onAdd: () => void;
+}) {
   return (
     <div className="picker-row">
       <PoseImage pose={pose} className="thumb" />
       <div className="picker-row-text">
-        <strong>{pose.nameEnglish}</strong>
+        <strong><span>{pose.nameEnglish}</span>{popular !== undefined && <PopularFlame templates={popular} />}</strong>
         <span className="sanskrit">{pose.nameSanskrit}</span>
       </div>
       <DifficultyBadge difficulty={pose.difficulty} />

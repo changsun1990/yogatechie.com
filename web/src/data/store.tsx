@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { adSourceForSignup, timeZoneForSignup } from "../lib/adSource";
+import { poseUse, type PoseUse } from "../lib/poseSuggestions";
 import {
   arrangeTemplates, initialProfileData, parseBilling, parsePose, parsePost, parseProfile, parseSequence, parseSharedSequence, parseTemplate,
   DEFAULT_GROUP, type Billing, type Pose, type Post, type Sequence, type SequenceTemplate, type SharedSequence, type UserProfile,
@@ -15,6 +16,8 @@ interface DataState {
   /** YogaGeek's ready-made sequences, for anyone: the published ones, and for admins the ones still in review too */
   templates: SequenceTemplate[];
   templatesLoaded: boolean;
+  /** How templates and the user's sequences use each pose, for suggesting poses and showing the popular ones */
+  poseUse: PoseUse;
   profile: UserProfile | null;
   sequences: Sequence[];
   /** Groups the user made, plus any group a sequence is in */
@@ -75,6 +78,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [],
   );
   const templates = useMemo(() => arrangeTemplates(allTemplates.filter((t) => t.published || isAdmin)), [allTemplates, isAdmin]);
+  // From every template, those in review too, so everyone gets the same suggestions
+  const use = useMemo(() => poseUse(allTemplates, sequences), [allTemplates, sequences]);
 
   useEffect(() => {
     if (!uid) return;
@@ -138,6 +143,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       posesLoaded,
       templates,
       templatesLoaded,
+      poseUse: use,
       profile,
       sequences,
       groups,
@@ -149,7 +155,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       billingLoaded: billingLoaded || !uid,
       isPremium: billing.premium,
     };
-  }, [uid, poses, posesLoaded, templates, templatesLoaded, profile, sequences, savedGroups, sequencesLoaded, sharedSequences, posts, billing, billingLoaded]);
+  }, [uid, poses, posesLoaded, templates, templatesLoaded, use, profile, sequences, savedGroups, sequencesLoaded, sharedSequences, posts, billing, billingLoaded]);
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
