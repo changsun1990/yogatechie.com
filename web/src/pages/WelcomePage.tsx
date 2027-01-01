@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useData } from "../data/store";
 import { useAccountLinks } from "../components/guest";
+import { HERO_LEAD, HeroCarousel } from "../components/HeroCarousel";
 import { Icon } from "../components/Icon";
 import { DifficultyBadge } from "../components/PoseImage";
+import { FREE_GOAL, TemplateCollage, goalColor, goalStyle } from "./templates/TemplatesPage";
 import { searchPoses } from "../lib/poseSearch";
 import { playPronunciation } from "../lib/speech";
-import type { Pose } from "../lib/models";
+import { templatePoseIds, type Pose, type SequenceTemplate } from "../lib/models";
 
 /** Pictures for this page, which ship with the app */
 const picture = (file: string) => `${import.meta.env.BASE_URL}landing/${file}`;
@@ -42,17 +44,19 @@ const FAQ: { question: string; answer: ReactNode; id?: string }[] = [
     question: "How does YogaGeek use AI?",
     answer: <>Everything about each pose, from its image to its teaching cues and alignment notes, starts with AI. Then every part is carefully reviewed and refined by people, to make it as accurate as it can be. The practice voice and Sanskrit pronunciations are AI-generated too. More in our <a href="/terms.html#ai-content">Terms of Service</a>.</>,
   },
-  { question: "Do I need an account to look around?", answer: "No. You can start exploring the pose library right away. A free account opens every pose and the community discussions." },
-  { question: "What's free, and what's Premium?", answer: "Exploring the pose library (names, pronunciation, cues, alignment and variations) and community discussions are free with an account. Building and practicing your own sequences, and opening the sequences others share, are part of Premium." },
+  { question: "Do I need an account to look around?", answer: `No. You can start exploring the pose library and the ${FREE_GOAL} templates right away. A free account opens every pose and every template.` },
+  { question: "What's free, and what's Premium?", answer: "Exploring the pose library (names, pronunciation, cues, alignment and variations), browsing every template and watching its demo are free with an account. Practicing templates, building and practicing your own sequences, and opening the sequences others share are part of Premium." },
   { question: "How does the free month work?", answer: "Start Premium and your first 30 days are free, with no card needed. To keep Premium after that, add a card before the month ends and it renews at $4.99/month until you cancel. Without a card, Premium simply ends and you're never charged. The free month is available once per account." },
   { question: "Is YogaGeek a substitute for a yoga teacher?", answer: "No. YogaGeek is designed mainly for yoga instructors and learners, as a tool for learning poses and planning classes and practice. Yoga carries a risk of injury, so check with a doctor or a yoga instructor before starting a new practice, especially if you have a health condition." },
 ];
 
 /** Home for people who haven't signed in: what YogaGeek does, shown rather than told, with the pose library to try */
 export function WelcomePage() {
-  const { poses, posesById } = useData();
+  const { poses, posesById, templates } = useData();
   const links = useAccountLinks("/");
   const count = poses.length ? `${poses.length}` : "370+";
+  const published = templates.filter((t) => t.published);
+  const minutes = published.length ? [Math.min(...published.map((t) => t.minutes)), Math.max(...published.map((t) => t.minutes))] : [5, 60];
 
   const starters = useMemo(() => {
     const found = new Map<string, Pose>();
@@ -86,34 +90,32 @@ export function WelcomePage() {
 
   return (
     <div className="landing">
-      <section className="lp-hero">
+      <HeroCarousel intro={<>
         <button type="button" className="lp-ai-pill" onClick={showAI}>
           <span><strong>Made with AI</strong><em>, Crafted with Care, Perfected by People</em></span>
         </button>
         <h1>Design your perfect <em>yoga flow</em></h1>
-        <p className="lp-lead">
-          Learn {count} poses with Sanskrit pronunciation, build your own sequences, and practice with a calm guiding voice.
-        </p>
-        <div className="hero-actions center">
+        <p>{HERO_LEAD}</p>
+        <div className="hero-actions">
           <Link className="btn btn-primary btn-lg" to="/explore"><Icon name="explore" />Start exploring poses</Link>
-          <Link className="btn btn-secondary btn-lg" to={links.signUp}>Create a free account</Link>
+          <Link className="btn btn-ghost btn-lg" to={links.signUp}>Create a free account</Link>
         </div>
         <p className="lp-note">Already have an account? <Link to={links.signIn}>Sign in</Link></p>
-      </section>
+      </>} />
 
       <PoseMarquee items={marquee} />
 
       <section className="lp-stats">
         <div><strong>{count}</strong><span>poses with cues</span></div>
-        <div><strong>English + Sanskrit</strong><span>names, with pronunciation</span></div>
-        <div><strong>Timers + voice</strong><span>for guided practice</span></div>
+        <div><strong>Templates + demo</strong><span>ready-made flows to watch first</span></div>
+        <div><strong>Smart timing + voice</strong><span>guiding you pose by pose</span></div>
         <div><strong>Spotify + Apple Music</strong><span>or YogaGeek's own music</span></div>
       </section>
 
       <div className="lp-section-head">
         <span className="lp-kicker">Everything in one place</span>
         <h2>From your first pose to your next favorite flow</h2>
-        <p>Learn the poses, put them together your way, and practice without staring at a screen.</p>
+        <p>Learn the poses, start from a template or build your own, and practice along with a guiding voice.</p>
       </div>
 
       <section className="lp-feature">
@@ -130,38 +132,40 @@ export function WelcomePage() {
 
       <section className="lp-feature reverse">
         <div className="lp-feature-copy">
-          <h3>Build sequences section by section</h3>
+          <h3>Start from a ready-made template</h3>
           <p>
-            Warm up, peak, cool down. Organize poses into sections, drag to reorder, and set how long to hold each one
-            with breath notes and your own cues. Save templates for the classes you teach again and again.
+            Templates for mornings, warm-ups, core, peak poses and more, from {minutes[0]} to {minutes[1]} minutes. Watch a
+            demo of the flow first, then practice it as it is or make it your own.
           </p>
-          <div className="lp-chips"><span>Drag &amp; drop</span><span>Pose &amp; section timers</span><span>Breath notes</span><span>Your own cues</span><span>Templates</span><span>Groups</span></div>
+          <div className="lp-chips"><span>Watch the demo</span><span>Every goal</span><span>Practice it</span><span>Make it your own</span></div>
+          <Link className="lp-link" to="/templates">Browse templates <Icon name="chevronRight" size={16} /></Link>
         </div>
-        <SequenceMock />
+        <TemplatesMock templates={published.filter((t) => t.goal === FREE_GOAL)} posesById={posesById} />
       </section>
 
       <section className="lp-feature">
         <div className="lp-feature-copy">
-          <h3>Practice with a calm, guided voice</h3>
+          <h3>Build sequences section by section</h3>
           <p>
-            Practice mode shows one pose at a time with its photo, breath and cues, keeps time for you, and reads names
-            and cues aloud in a natural voice, with music from YogaGeek, Spotify or Apple Music underneath.
+            Warm up, peak, cool down. Organize poses into sections, drag to reorder, and repeat a section with the other
+            side each round. Give a section a time and smart timing shares it between its poses, or set each hold
+            yourself, with breath notes and your own cues. Save your own templates for the classes you teach again and again.
           </p>
-          <div className="lp-chips"><span>Pose-by-pose timers</span><span>Natural voice</span><span>Chimes between sections</span><span>Music</span></div>
+          <div className="lp-chips"><span>Drag &amp; drop</span><span>Smart timing</span><span>Repeats &amp; sides</span><span>Breath notes</span><span>Your own cues</span><span>Groups</span></div>
         </div>
-        <PracticeMock />
+        <SequenceMock />
       </section>
 
       <section className="lp-feature reverse">
         <div className="lp-feature-copy">
-          <h3>Share flows with people who get it</h3>
+          <h3>Practice with a calm, guided voice</h3>
           <p>
-            Join discussions with yogis everywhere, practice the sequences others share, and publish your own for others
-            to like, save and comment on.
+            Practice mode shows one pose at a time with its photo, breath and cues, moves on by itself with smart timing,
+            and reads names and cues aloud in a natural voice, with music from YogaGeek, Spotify or Apple Music underneath.
           </p>
-          <div className="lp-chips"><span>Discussions</span><span>Like &amp; save</span><span>Practice it</span><span>Comment</span><span>Share your own</span></div>
+          <div className="lp-chips"><span>Smart timing</span><span>Natural voice</span><span>Chimes between sections</span><span>Music</span></div>
         </div>
-        <CommunityMock />
+        <PracticeMock />
       </section>
 
 
@@ -172,7 +176,7 @@ export function WelcomePage() {
       <section className="lp-steps">
         <div><h3>Explore</h3><p>Browse the pose library: learn names, pronunciation, cues and alignment.</p></div>
         <div><h3>Build</h3><p>Start from scratch, a template, or a community sequence, and make it yours.</p></div>
-        <div><h3>Practice &amp; share</h3><p>Press play for a guided session, then share the flow with the community.</p></div>
+        <div><h3>Practice</h3><p>Watch the demo, then press play for a guided session with a calm voice and music.</p></div>
       </section>
 
 
@@ -191,7 +195,7 @@ export function WelcomePage() {
 
       <section className="lp-closing">
         <h2>Ready to design your <em>flow</em>?</h2>
-        <p>Start with the poses: no account needed. When you're ready, a free account opens them all.</p>
+        <p>Start with the poses and the {FREE_GOAL} templates: no account needed. When you're ready, a free account opens them all.</p>
         <div className="hero-actions center">
           <Link className="btn btn-lg lp-closing-primary" to="/explore">Start exploring poses</Link>
           <Link className="btn btn-lg lp-closing-secondary" to={links.signUp}>Create a free account</Link>
@@ -268,37 +272,72 @@ function PoseShowcase({ pose }: { pose?: Pose }) {
 function SequenceMock() {
   return (
     <div className="lp-visual app-window" aria-hidden="true">
-      <div className="window-bar"><span /><span /><span /><p>yogatechie.com/app</p></div>
+      <div className="window-bar"><span /><span /><span /><p>yogatechie.com</p></div>
       <div className="window-body">
+        <div className="seq-cover">
+          <img src={picture("tree-pose.jpg")} alt="" loading="lazy" />
+          <span className="seq-group"><Icon name="sunrise" size={12} />Mornings</span>
+        </div>
         <div className="seq-title">
           <h4>Morning Flow</h4>
-          <span className="mini-btn"><Icon name="play" size={13} />Practice</span>
+          <span className="seq-actions">
+            <span className="mini-btn ghost"><Icon name="play" size={12} filled />Watch</span>
+            <span className="mini-btn"><Icon name="play" size={12} filled />Practice</span>
+          </span>
         </div>
-        <div className="seq-meta"><span>3 sections</span><span>11 poses</span><span>24 min</span></div>
+        <div className="seq-meta"><span>3 sections</span><span>9 poses</span><span>14 min</span></div>
         <div className="mini-section">
-          <header><b>1</b>Warm Up<span>4 poses · 6 min</span></header>
-          <MiniPose file="mountain-pose.jpg" name="Mountain Pose" sanskrit="Tadasana" time="1 min" />
-          <MiniPose file="child-pose.jpg" name="Child's Pose" sanskrit="Balasana" time="90s" />
-          <MiniPose file="cobra-pose.jpg" name="Cobra Pose" sanskrit="Bhujangasana" time="45s" />
+          <header><b>1</b>Warm Up<span>3 poses · 4 min</span></header>
+          <MiniPose file="mountain-pose.jpg" name="Mountain Pose" sanskrit="Tadasana" time="1 min 20s" />
+          <MiniPose file="child-pose.jpg" name="Child's Pose" sanskrit="Balasana" time="1 min 40s" />
         </div>
         <div className="mini-section">
-          <header><b>2</b>Standing Flow<span>5 poses · 12 min</span></header>
-          <MiniPose file="warrior-ii.jpg" name="Warrior II" sanskrit="Virabhadrasana II" time="1 min" />
-          <MiniPose file="triangle-pose.jpg" name="Triangle Pose" sanskrit="Trikonasana" time="1 min" />
+          <header><b>2</b>Standing Flow<em><Icon name="repeat" size={12} />2 rounds</em><span>4 poses · 3 min a round</span></header>
+          <MiniPose file="warrior-ii.jpg" name="Warrior II" sanskrit="Virabhadrasana II" time="45s" sides />
+          <MiniPose file="triangle-pose.jpg" name="Triangle Pose" sanskrit="Trikonasana" time="45s" sides />
         </div>
-        <div className="mini-section dim"><header><b>3</b>Cool Down<span>2 poses · 6 min</span></header></div>
+        <div className="mini-section dim"><header><b>3</b>Cool Down<span>2 poses · 4 min</span></header></div>
       </div>
     </div>
   );
 }
 
-function MiniPose({ file, name, sanskrit, time }: { file: string; name: string; sanskrit: string; time: string }) {
+/** A pose in the mock editor, with its share of the section's time and, in a section switching sides, its side each round */
+function MiniPose({ file, name, sanskrit, time, sides = false }: { file: string; name: string; sanskrit: string; time: string; sides?: boolean }) {
   return (
     <div className="mini-pose">
       <Icon name="grip" size={14} />
       <img src={picture(file)} alt="" loading="lazy" />
-      <div><strong>{name}</strong><i>{sanskrit}</i></div>
-      <span className="dur">{time}</span>
+      <div>
+        <strong>{name}</strong><i>{sanskrit}</i>
+        {sides && <span className="mini-sides"><b className="right" />Right ⇄ <b className="left" />Left</span>}
+      </div>
+      <span className="dur"><Icon name="sparkles" size={11} />{time}</span>
+    </div>
+  );
+}
+
+/** The free goal's templates on a shelf, as on the Templates page, with the demo each has */
+function TemplatesMock({ templates, posesById }: { templates: SequenceTemplate[]; posesById: Map<string, Pose> }) {
+  const goal = templates[0]?.goal ?? FREE_GOAL;
+  return (
+    <div className="lp-visual lp-templates" aria-hidden="true">
+      <div className="lp-templates-shelf card" style={goalColor(goal)}>
+        <header><span className="goal-icon"><Icon name={goalStyle(goal).icon} size={16} /></span><strong>{goal}</strong></header>
+        <div className="lp-templates-row">
+          {templates.slice(0, 3).map((template) => (
+            <div key={template.id} className="lp-template">
+              <TemplateCollage template={template} posesById={posesById} />
+              <strong>{template.name}</strong>
+              <small>{templatePoseIds(template).length} poses · {template.level}</small>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="lp-floating demo">
+        <img src={picture("demo.jpg")} alt="" />
+        <div><small>Watch the flow</small><strong>A demo of the whole sequence</strong></div>
+      </div>
     </div>
   );
 }
@@ -372,26 +411,5 @@ function VoiceSample() {
       <span className="lp-floating-icon"><Icon name={playing ? "volume" : "play"} size={18} /></span>
       <div><small>{playing ? "Now speaking" : "Tap to hear"}</small><strong>“Warrior two. Exhale, sink into the front knee.”</strong></div>
     </button>
-  );
-}
-
-function CommunityMock() {
-  return (
-    <div className="lp-visual lp-community" aria-hidden="true">
-      <div className="lp-shared card">
-        <div className="lp-mosaic">
-          {["tree-pose.jpg", "downward-facing-dog.jpg", "triangle-pose.jpg", "chair-pose.jpg"].map((file) => <img key={file} src={picture(file)} alt="" loading="lazy" />)}
-        </div>
-        <div className="lp-shared-body">
-          <strong>Sunrise Balance Flow</strong>
-          <small>Shared by a yoga teacher · 2 days ago</small>
-          <div className="lp-reactions"><span><Icon name="heart" size={15} filled />128</span><span><Icon name="bookmark" size={15} />42</span><span><Icon name="message" size={15} />9</span></div>
-        </div>
-      </div>
-      <div className="lp-discussion card">
-        <span className="lp-floating-icon"><Icon name="message" size={18} /></span>
-        <div><strong>How long do you hold Warrior II in a beginners' class?</strong><small>12 replies</small></div>
-      </div>
-    </div>
   );
 }

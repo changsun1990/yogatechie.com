@@ -53,7 +53,7 @@ export function Layout() {
           {!user ? (
             <div className="sidebar-guest">
               <strong>New to YogaGeek?</strong>
-              <span>A free account opens every pose and the community.</span>
+              <span>A free account opens every pose and every template.</span>
               <Link className="btn btn-primary btn-sm btn-block" to={links.signUp}>Create free account</Link>
             </div>
           ) : isPremium ? (

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../data/auth";
 import { useData } from "../../data/store";
 import { PageHeader } from "../../components/Layout";
+import { useAccountLinks } from "../../components/guest";
 import { Icon, type IconName } from "../../components/Icon";
 import { PoseImage } from "../../components/PoseImage";
 import { EmptyState, PageLoading } from "../../components/ui";
@@ -10,6 +11,9 @@ import { ViewToggle, useCardView } from "../../components/ViewToggle";
 import { templatePoseIds, type Pose, type SequenceTemplate } from "../../lib/models";
 
 const LENGTHS = [5, 10, 15];
+
+/** The goal whose templates anyone can see; the others open with a free account */
+export const FREE_GOAL = "Morning Stretch";
 
 /** Each goal's icon and color, matching the app's; a goal added later gets sparkles in sage */
 export function goalStyle(goal: string): { icon: IconName; color: string } {
@@ -23,7 +27,7 @@ export function goalStyle(goal: string): { icon: IconName; color: string } {
     case "Back & Posture": return { icon: "spine", color: "#459499" };
     case "Balance & Focus": return { icon: "target", color: "#5987c7" };
     case "Wind Down": return { icon: "moon", color: "#6b6eb8" };
-    case "Cool-Down & Recovery": return { icon: "leaf", color: "#59a382" };
+    case "Shoulders & Chest": return { icon: "heart", color: "#59a382" };
     default: return { icon: "sparkles", color: "#7ba688" };
   }
 }
@@ -31,14 +35,18 @@ export function goalStyle(goal: string): { icon: IconName; color: string } {
 /** The goal's color for the CSS inside, as --goal */
 export const goalColor = (goal: string) => ({ "--goal": goalStyle(goal).color }) as CSSProperties;
 
-/** YogaGeek's ready-made sequences, a shelf for each goal, for anyone to browse, as in the app's Templates tab */
+/**
+ * YogaGeek's ready-made sequences, a shelf for each goal, as in the app's Templates tab: everyone with an account sees
+ * them all, and visitors the free goal's, with the others to sign up for
+ */
 export function TemplatesPage() {
   const { templates, templatesLoaded, posesById } = useData();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const [minutes, setMinutes] = useState<number | null>(null);
   // Each goal as a shelf, or as a list to find one without scrolling sideways
   const [view, setView] = useCardView("templatesView");
   const goals = [...new Set(templates.map((t) => t.goal))];
+  const shownGoals = user ? goals : goals.filter((goal) => goal === FREE_GOAL);
 
   return (
     <div className="page">
@@ -65,7 +73,7 @@ export function TemplatesPage() {
       ) : !templates.length ? (
         <EmptyState icon="templates" title="Templates didn't load">Check your connection and reload the page.</EmptyState>
       ) : (
-        goals.map((goal) => {
+        shownGoals.map((goal) => {
           const shown = templates.filter((t) => t.goal === goal && (minutes === null || t.minutes === minutes));
           if (!shown.length) return null;
           const style = goalStyle(goal);
@@ -89,7 +97,28 @@ export function TemplatesPage() {
           );
         })
       )}
+      {templatesLoaded && !user && goals.length > shownGoals.length && <MoreTemplates goals={goals.filter((goal) => goal !== FREE_GOAL)} />}
     </div>
+  );
+}
+
+/** Under the free goal's templates for visitors: the other goals, which a free account opens */
+function MoreTemplates({ goals }: { goals: string[] }) {
+  const links = useAccountLinks();
+  return (
+    <section className="more-templates">
+      <div className="more-templates-goals" aria-hidden="true">
+        {goals.map((goal) => (
+          <span key={goal} style={goalColor(goal)}><span className="goal-icon"><Icon name={goalStyle(goal).icon} size={15} /></span>{goal}</span>
+        ))}
+      </div>
+      <h2>Every goal, free with an account</h2>
+      <p>Create a free account to see all the templates and watch their demos. Practicing them and making them your own are part of Premium, and your first month is free.</p>
+      <div className="hero-actions center">
+        <Link className="btn btn-primary" to={links.signUp}>Create a free account</Link>
+        <Link className="btn btn-secondary" to={links.signIn}>Sign in</Link>
+      </div>
+    </section>
   );
 }
 

@@ -8,7 +8,7 @@ export function useAccountLinks(next?: string) {
   return { signUp: `/signup?next=${back}`, signIn: `/signin?next=${back}` };
 }
 
-const FEATURES: Record<"sequences" | "community", { icon: IconName; badge: string; title: string; message: string; points: string[]; plan: string }> = {
+const FEATURES: Record<"sequences" | "community" | "templates", { icon: IconName; badge: string; title: string; message: string; points: string[]; plan: string }> = {
   sequences: {
     icon: "sequences",
     badge: "Included in Premium",
@@ -21,6 +21,19 @@ const FEATURES: Record<"sequences" | "community", { icon: IconName; badge: strin
       "Practice with timers, a calm voice reading cues, and music",
     ],
     plan: "Sequences are part of Premium. Create a free account, then try Premium free for a month.",
+  },
+  templates: {
+    icon: "templates",
+    badge: "Free with an account",
+    title: "Every template, free to browse",
+    message: "Ready-made sequences for every goal, from a quick morning stretch to a full flow.",
+    points: [
+      "Templates for warm-ups, core, peak poses, winding down and more",
+      "Watch a demo of the whole flow before you begin",
+      "See every section and pose, and how long it takes",
+      "Practice one as it is, or make it your own, with Premium",
+    ],
+    plan: "Browsing templates is free with an account. Practicing them and making them your own are part of Premium, and your first month is free.",
   },
   community: {
     icon: "community",

@@ -1,7 +1,10 @@
 import { recordingURLs } from "../../../data/api";
+import { sharedSound } from "../../../lib/sharedSound";
 
 // The practice voice over soft music, both following one clock. The voice's recordings come from the same
-// function as in Practice; their host lets a page play them but not read them, so they play as they are.
+// function as in Practice, for visitors too; their host lets a page play them but not read them, so they play as they
+// are. The players are the page's shared ones, which its first tap started, as iPhone's Safari needs
+// (lib/sharedSound.ts)
 
 /** A line's length when its recording can't be had: about this long for each letter */
 const SECONDS_PER_LETTER = 0.065;
@@ -15,12 +18,13 @@ export interface Line {
 }
 
 export class Sound {
-  private context = new AudioContext();
+  private shared = sharedSound();
+  private context = this.shared.context;
   /** Each line's recording: where it is, and its length in seconds */
   private lines = new Map<string, { url: string; seconds: number }>();
-  /** The few players that take turns saying the lines, as a page can only have so many */
-  private voices = Array.from({ length: 3 }, () => new Audio());
-  private music: HTMLAudioElement;
+  /** The few players that take turns saying the lines */
+  private voices = this.shared.voices;
+  private music = this.shared.music;
   private musicGain: GainNode;
   /** Lines still to start, and those talking */
   private waiting: number[] = [];
@@ -33,11 +37,11 @@ export class Sound {
   private turn = 0;
 
   constructor(musicURL: string, private musicStart: number) {
-    this.music = new Audio(musicURL);
+    this.music.src = musicURL;
     this.music.preload = "auto";
     this.musicGain = this.context.createGain();
     this.musicGain.gain.value = 0;
-    this.context.createMediaElementSource(this.music).connect(this.musicGain).connect(this.context.destination);
+    this.shared.musicSource.connect(this.musicGain).connect(this.context.destination);
   }
 
   /** Gets each line's recording ready. Any that can't be had are left silent */
@@ -139,7 +143,9 @@ export class Sound {
     this.stop();
     this.voices.forEach(release);
     this.music.removeAttribute("src");
-    void this.context.close();
+    // The players and the clock stay, for the next time
+    this.shared.musicSource.disconnect(this.musicGain);
+    this.musicGain.disconnect();
   }
 }
 

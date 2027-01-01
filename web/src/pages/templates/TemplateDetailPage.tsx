@@ -5,6 +5,7 @@ import { useData } from "../../data/store";
 import { Icon } from "../../components/Icon";
 import { PoseImage } from "../../components/PoseImage";
 import { SideBadge } from "../../components/SideBadge";
+import { GuestFeature } from "../../components/guest";
 import { usePremium } from "../../components/premium";
 import { EmptyState, PageLoading } from "../../components/ui";
 import { track } from "../../lib/analytics";
@@ -13,7 +14,7 @@ import { displayName, displaySanskrit, isTimedSection, templatePoseIds, worksBot
 import { sequenceFromLibraryTemplate } from "../../lib/sequenceOps";
 import { SEARCH_SEQUENCE_ID } from "../../lib/searchSequence";
 import { canWatch } from "../../components/flow/watchable";
-import { NotPublished, TemplateCollage, goalColor, goalStyle } from "./TemplatesPage";
+import { FREE_GOAL, NotPublished, TemplateCollage, goalColor, goalStyle } from "./TemplatesPage";
 import { useSearchSequence } from "./useSearchSequence";
 
 // three.js loads only when someone watches
@@ -29,7 +30,7 @@ export function TemplateDetailPage() {
   const searched = templateId === SEARCH_SEQUENCE_ID;
   const forSearch = useSearchSequence(searched);
   const { templates, templatesLoaded, posesById } = useData();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const { requirePremium } = usePremium();
   const navigate = useNavigate();
   const [watching, setWatching] = useState(false);
@@ -57,6 +58,9 @@ export function TemplateDetailPage() {
       </div>
     );
   }
+
+  // Visitors see the free goal's templates; the others open with a free account
+  if (!user && !searched && template.goal !== FREE_GOAL) return <GuestFeature feature="templates" />;
 
   const style = goalStyle(template.goal);
   const address = searched ? forSearch.address(forSearch.asked) : "";

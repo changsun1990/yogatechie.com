@@ -25,7 +25,8 @@ const LONGEST = 20 * 60;
 /** The templates' goals that suit what a search was taken to mean */
 const GOALS: Record<string, string[]> = {
   Core: ["Core Strength"], Obliques: ["Core Strength"], Balance: ["Balance & Focus"],
-  Relaxing: ["Wind Down", "Cool-Down & Recovery"], "Warm-up": ["Warm-Up", "Morning Stretch"],
+  Relaxing: ["Wind Down"], "Warm-up": ["Warm-Up", "Morning Stretch"],
+  Shoulders: ["Shoulders & Chest"], Chest: ["Shoulders & Chest"], "Upper body": ["Shoulders & Chest"],
   "Hip opener": ["Hips & Hamstrings"], Hips: ["Hips & Hamstrings"], "Hip flexors": ["Hips & Hamstrings"], Hamstrings: ["Hips & Hamstrings"],
   Back: ["Back & Posture"], "Lower back": ["Back & Posture"], "Upper back": ["Back & Posture"], Spine: ["Back & Posture"],
   Posture: ["Back & Posture"], "Full body": ["Full Body Flow"],
