@@ -10,6 +10,7 @@ import { canWatch } from "../../components/flow/watchable";
 import { ConfirmDialog, EmptyState, Menu, PageLoading, Spinner, useToast } from "../../components/ui";
 import { track } from "../../lib/analytics";
 import { formatDuration } from "../../lib/format";
+import { sectionSeconds } from "../../lib/smartTiming";
 import { groupColor, groupStyle } from "../../lib/groupStyle";
 import { DEFAULT_GROUP, newSection, newSequence, sequenceDuration, sequencePoseCount, type PoseEntry, type Section, type Sequence } from "../../lib/models";
 import { copyPoseEntry, copySection, duplicateSequence, movePose, templateFrom } from "../../lib/sequenceOps";
@@ -157,6 +158,7 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
   const groupOptions = [...new Set([...groups, draft.group || DEFAULT_GROUP])].sort((a, b) => a.localeCompare(b));
   const poseCount = sequencePoseCount(draft);
   const duration = sequenceDuration(draft);
+  const roundSeconds = sectionSeconds(draft, posesById);
 
   return (
     <div className="page editor-page">
@@ -251,6 +253,7 @@ function SequenceEditor({ initial, isNew: startsNew }: { initial: Sequence; isNe
           <SectionEditor
             key={section.id}
             section={section}
+            roundSeconds={roundSeconds.get(section.id)}
             index={index}
             sectionCount={draft.sections.length}
             otherSections={draft.sections.filter((s) => s.id !== section.id).map(({ id, name }) => ({ id, name }))}

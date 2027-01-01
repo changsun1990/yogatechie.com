@@ -251,6 +251,7 @@ function TemplateEditor({ initial }: { initial: SequenceTemplate | null }) {
             <div key={section.id}>
               <SectionEditor
                 section={section}
+                roundSeconds={share ? Math.floor(share / (section.repetitions ?? 1)) : undefined}
                 index={index}
                 sectionCount={draft.sections.length}
                 otherSections={draft.sections.filter((s) => s.id !== section.id).map(({ id, name }) => ({ id, name }))}

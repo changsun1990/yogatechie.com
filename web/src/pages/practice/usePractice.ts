@@ -1,5 +1,6 @@
 // Practice playback, following the iPhone app's PracticeViewModel: each section runs on its own pose timers,
 // on one timer for the whole section, or in free flow without a timer, depending on which durations are set.
+// With smart timing, as in the iPhone app (SmartTiming.swift), a section's time is shared between its poses instead.
 // A section repeated for several rounds, a pose repeated several times, and each side of a one-sided pose done on
 // both are steps of their own
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -7,14 +8,17 @@ import { plainCue } from "../../lib/cueMarkdown";
 import { displayName, repetitionsOf, type Pose, type PoseEntry, type Sequence } from "../../lib/models";
 import { MusicPlayer } from "../../lib/music";
 import { SIDE_NAMES, entryCues, isOneSided, roundSides, type Side } from "../../lib/sides";
+import { DEFAULT_POSE_DURATION, poseShares, sectionSeconds, sharedRoundSeconds } from "../../lib/smartTiming";
 import { PhraseSpeaker, chime, spoken } from "../../lib/speech";
 
 export type TimingMode = "perPose" | "sectionLevel" | "flow";
 export type PracticeVoice = "silent" | "poseNames" | "namesAndCues";
 
-/** Poses in a timed section that have no duration of their own still move on, after this many seconds */
-const DEFAULT_POSE_DURATION = 30;
+/** For sections with a time: shared between their poses, or one timer while the user moves on by themselves */
+export type PracticeTiming = "smart" | "section";
+
 const VOICE_KEY = "practiceVoice";
+const TIMING_KEY = "practiceTiming";
 
 export interface FlatPose {
   sectionIndex: number;
@@ -42,6 +46,15 @@ function loadVoice(): PracticeVoice {
   return "poseNames";
 }
 
+function loadTiming(): PracticeTiming {
+  try {
+    if (localStorage.getItem(TIMING_KEY) === "section") return "section";
+  } catch {
+    // As for the voice
+  }
+  return "smart";
+}
+
 export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, startSection?: number) {
   const flat = useMemo<FlatPose[]>(
     () => sequence.sections.flatMap((section, sectionIndex) => {
@@ -59,11 +72,14 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
     [sequence, posesById],
   );
 
+  const [timing, setTimingState] = useState<PracticeTiming>(loadTiming);
+
   /**
    * Each section's timer, for one round. With only a target length for the whole sequence, it's shared evenly
    * between the sections that have poses
    */
   const sectionDurations = useMemo(() => {
+    if (timing === "smart") return sectionSeconds(sequence, posesById);
     const durations = new Map<string, number>();
     const noneSet = sequence.sections.every((s) => s.sectionDuration === undefined && s.poses.every((p) => p.duration === undefined));
     const withPoses = sequence.sections.filter((s) => s.poses.length);
@@ -72,15 +88,32 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
     }
     sequence.sections.forEach((s) => s.sectionDuration !== undefined && durations.set(s.id, s.sectionDuration));
     return durations;
-  }, [sequence]);
+  }, [sequence, posesById, timing]);
+
+  /** With smart timing, each pose's seconds by section */
+  const shares = useMemo(() => {
+    const bySection = new Map<string, Map<string, number>>();
+    if (timing !== "smart") return bySection;
+    for (const section of sequence.sections) {
+      const seconds = sectionDurations.get(section.id);
+      if (seconds !== undefined) bySection.set(section.id, poseShares(section, seconds, posesById));
+    }
+    return bySection;
+  }, [sequence, posesById, timing, sectionDurations]);
+
+  /** Whether there's a section time to share, so a timing to choose */
+  const canChooseTiming = useMemo(() => {
+    const seconds = sectionSeconds(sequence, posesById);
+    return sequence.sections.some((s) => seconds.has(s.id) && s.poses.some((p) => p.duration === undefined));
+  }, [sequence, posesById]);
 
   const modeFor = useCallback((sectionIndex: number): TimingMode => {
     const section = sequence.sections[sectionIndex];
     if (!section) return "flow";
-    if (section.poses.some((p) => p.duration !== undefined)) return "perPose";
+    if (shares.has(section.id) || section.poses.some((p) => p.duration !== undefined)) return "perPose";
     if (sectionDurations.has(section.id)) return "sectionLevel";
     return "flow";
-  }, [sequence, sectionDurations]);
+  }, [sequence, sectionDurations, shares]);
 
   const firstIndex = useMemo(() => {
     if (startSection === undefined) return 0;
@@ -91,8 +124,8 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
   const poseSeconds = useCallback((index: number) => {
     const item = flat[index];
     if (!item) return 0;
-    return item.entry.duration ?? (modeFor(item.sectionIndex) === "perPose" ? DEFAULT_POSE_DURATION : 0);
-  }, [flat, modeFor]);
+    return item.entry.duration ?? shares.get(item.sectionId)?.get(item.entry.id) ?? (modeFor(item.sectionIndex) === "perPose" ? DEFAULT_POSE_DURATION : 0);
+  }, [flat, modeFor, shares]);
 
   const [index, setIndex] = useState(firstIndex);
   const [timeRemaining, setTimeRemaining] = useState(() => poseSeconds(firstIndex));
@@ -109,7 +142,7 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
 
   // MARK: Speech
 
-  const phrasesFor = useCallback((i: number, withCues: boolean) => {
+  const phrasesFor = useCallback((i: number) => {
     const item = flat[i];
     if (!item) return [];
     // After the first time, a repeated pose is counted rather than named again
@@ -122,22 +155,36 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
     phrases.push(spoken(displayName(item.entry, item.pose)));
     if (item.side) phrases.push(`${SIDE_NAMES[item.side]} side`);
     if (item.reps > 1) phrases.push(`${item.reps} times`);
-    if (withCues) {
-      phrases.push(...entryCues(item.entry, item.pose, item.side).map(plainCue).filter(Boolean).map(spoken));
-    }
     return phrases;
   }, [flat]);
 
-  const announce = useCallback((i: number) => {
-    if (voice === "silent") return;
-    speaker.speak(phrasesFor(i, voice === "namesAndCues"));
-  }, [voice, phrasesFor]);
+  const cuesFor = useCallback((i: number) => {
+    const item = flat[i];
+    return item && voice === "namesAndCues" ? entryCues(item.entry, item.pose, item.side).map(plainCue).filter(Boolean).map(spoken) : [];
+  }, [flat, voice]);
+
+  /** How many of its cues the current pose has got through, over the times it's repeated */
+  const cuesSaid = useRef(0);
+
+  /** Says a pose, with the cues that fit the seconds it has; all of them when it isn't timed */
+  const announce = useCallback((i: number, seconds?: number) => {
+    if (voice === "silent" || !flat[i]) return;
+    // A repeated pose goes on with the cues there wasn't time for before
+    if (flat[i].rep === 1) cuesSaid.current = 0;
+    const from = cuesSaid.current;
+    const timed = modeFor(flat[i].sectionIndex) === "perPose";
+    speaker.speak(phrasesFor(i), {
+      cues: flat[i].rep === 1 || timed ? cuesFor(i).slice(from) : [],
+      seconds: timed ? seconds ?? poseSeconds(i) : undefined,
+      onCue: (cue) => { cuesSaid.current = from + cue + 1; },
+    });
+  }, [voice, flat, phrasesFor, cuesFor, modeFor, poseSeconds]);
 
   // Natural-voice recordings for everything practice will say, starting with where it begins
   useEffect(() => {
     if (voice === "silent") return;
     const order = [...flat.keys()].slice(index).concat([...flat.keys()].slice(0, index));
-    speaker.prefetch(order.flatMap((i) => phrasesFor(i, voice === "namesAndCues")));
+    speaker.prefetch(order.flatMap((i) => [...phrasesFor(i), ...cuesFor(i)]));
     // Only when the voice or sequence changes; prefetching again for every pose would be wasted work
   }, [voice, flat]);
 
@@ -231,11 +278,11 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
   const play = useCallback(() => {
     if (complete) return;
     setPlaying(true);
-    announce(index);
+    announce(index, timeRemaining);
     // Music comes back with practice, or starts with the track chosen last time
     if (music.source) music.resumeWithPractice();
     else if (music.remembered) music.playTrack(music.remembered);
-  }, [complete, announce, index, music]);
+  }, [complete, announce, index, timeRemaining, music]);
 
   const pause = useCallback(() => {
     setPlaying(false);
@@ -263,13 +310,43 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
     if (value !== "namesAndCues") speaker.stop();
   }, []);
 
+  /** Switches the timing partway: the pose starts over, or the section's timer has what this pose and the rest had */
+  const setTiming = useCallback((value: PracticeTiming) => {
+    if (value === timing) return;
+    setTimingState(value);
+    try {
+      localStorage.setItem(TIMING_KEY, value);
+    } catch {
+      // Not remembered this time
+    }
+    if (value === "section" && current && shares.has(current.sectionId)) {
+      const rest = flat.reduce((sum, f, i) => (i > index && f.sectionIndex === current.sectionIndex && f.round === current.round ? sum + poseSeconds(i) : sum), 0);
+      setSectionRemaining(timeRemaining + rest);
+    }
+  }, [timing, current, shares, flat, index, poseSeconds, timeRemaining]);
+
+  // The current pose's own time, once the new timing's are worked out
+  const lastTiming = useRef(timing);
+  useEffect(() => {
+    if (lastTiming.current === timing) return;
+    lastTiming.current = timing;
+    setTimeRemaining(poseSeconds(index));
+    // What's being said was fitted to the time before
+    if (playing) announce(index);
+  }, [timing, poseSeconds, index, playing, announce]);
+
   /** Priority as in the app: the target length, else the poses' durations, else the sections' */
   const sessionTotal = useMemo(() => {
+    // With smart timing, exactly what it runs, when every section has a time
+    const withPoses = sequence.sections.filter((s) => s.poses.length);
+    if (shares.size && withPoses.every((s) => shares.has(s.id))) {
+      return withPoses.reduce((sum, s) => sum + sharedRoundSeconds(s, shares.get(s.id)!) * repetitionsOf(s), 0);
+    }
     if (sequence.targetDuration > 0) return sequence.targetDuration;
     const poses = flat.reduce((sum, f) => sum + (f.entry.duration ?? 0), 0);
     if (poses > 0) return poses;
     return sequence.sections.reduce((sum, s) => sum + (sectionDurations.get(s.id) ?? 0) * repetitionsOf(s), 0);
-  }, [sequence, flat, sectionDurations]);
+  }, [sequence, flat, sectionDurations, shares]);
 
   // This round's poses, each once
   const sectionPoses = current
@@ -283,6 +360,9 @@ export function usePractice(sequence: Sequence, posesById: Map<string, Pose>, st
     sectionRemaining, sectionTotal: current ? sectionDurations.get(current.sectionId) ?? 0 : 0,
     hasPrevious: index > 0, hasNext: index < flat.length - 1,
     play, pause, next, previous, nextSection, previousSection, restart, setVoice,
+    timing, setTiming, canChooseTiming,
+    /** Whether this section's poses are timed from the section's time */
+    sharing: !!current && !!shares.get(current.sectionId)?.size,
     jumpTo: (i: number) => goTo(i),
   };
 }

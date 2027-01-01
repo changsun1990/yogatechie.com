@@ -1,1 +1,0 @@
-import e from"./LiveFlow-o47rVO6n.js";import{c as t,m as n}from"./index-Bpv4C2YC.js";var r=n();function i({source:n,posesById:i,onClose:a}){return(0,r.jsx)(t,{title:n.name,onClose:a,wide:!0,children:(0,r.jsx)(e,{source:n,posesById:i})})}export{i as default};

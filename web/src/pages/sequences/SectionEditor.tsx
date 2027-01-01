@@ -11,9 +11,10 @@ import { PoseImage } from "../../components/PoseImage";
 import { CountInput, CueEditor, DurationInput, DurationPresets } from "../../components/editors";
 import { Menu, useToast, type MenuItem } from "../../components/ui";
 import { formatDuration, formatExactDuration } from "../../lib/format";
+import { poseShares, sharedRoundSeconds } from "../../lib/smartTiming";
 import { copyPoseEntry } from "../../lib/sequenceOps";
 import {
-  displayName, displaySanskrit, isCustomPoseId, newId, repetitionsOf, sectionDuration, sectionPoseDuration, worksBothSides,
+  displayName, displaySanskrit, isCustomPoseId, newId, repetitionsOf, sectionDuration, sectionPoseDuration, timesThrough, worksBothSides,
   type Pose, type PoseEntry, type Section,
 } from "../../lib/models";
 import { SIDE_NAMES, firstSide, isOneSided, otherSide, poseCues, roundSides, sideChange, type Side } from "../../lib/sides";
@@ -21,6 +22,8 @@ import { SideBadge } from "../../components/SideBadge";
 
 interface SectionEditorProps {
   section: Section;
+  /** One round's time when it comes from the whole sequence's length rather than the section's own */
+  roundSeconds?: number;
   index: number;
   sectionCount: number;
   otherSections: { id: string; name: string }[];
@@ -39,7 +42,7 @@ interface SectionEditorProps {
 }
 
 export function SectionEditor({
-  section, index, sectionCount, otherSections, onChange, onMove, onDuplicate, onDelete, onAddPoses, onAddTemplate, onMovePoses, onCopyPoses, onSaveTemplate, onPractice,
+  section, roundSeconds = section.sectionDuration, index, sectionCount, otherSections, onChange, onMove, onDuplicate, onDelete, onAddPoses, onAddTemplate, onMovePoses, onCopyPoses, onSaveTemplate, onPractice,
 }: SectionEditorProps) {
   const { posesById } = useData();
   const toast = useToast();
@@ -57,6 +60,11 @@ export function SectionEditor({
     onChange({ ...section, poses: section.poses.map((p) => (p.id === id ? (typeof change === "function" ? change(p) : { ...p, ...change }) : p)) });
 
   const duration = sectionDuration(section);
+  // How practice's smart timing shares one round between the poses
+  const shares = roundSeconds && section.poses.length ? poseShares(section, roundSeconds, posesById) : undefined;
+  const shared = shares?.size ? [...shares.values()] : undefined;
+  const needed = shares ? sharedRoundSeconds(section, shares) : 0;
+  const [shortest, longest] = shared ? [Math.min(...shared), Math.max(...shared)] : [0, 0];
 
   // Selecting several poses to copy, move, remove or save as a template together
   const chosen = section.poses.filter((p) => selected?.has(p.id));
@@ -166,8 +174,12 @@ export function SectionEditor({
           <DurationInput label="Section time" value={section.sectionDuration} onChange={(sectionDuration) => onChange({ ...section, sectionDuration })} />
           <span className="field-hint">
             {section.sectionDuration !== undefined
-              ? `Practice runs one timer for ${rounds > 1 ? "each round" : "the whole section"}.`
-              : sectionPoseDuration(section) > 0 ? `From poses: ${formatDuration(sectionPoseDuration(section))}${rounds > 1 ? " each round" : ""}` : "Optional: one timer for the whole section instead of per pose."}
+              ? !shared
+                ? "Shared between the poses in practice."
+                : roundSeconds && needed > roundSeconds
+                  ? `Too short for these poses: practice will take ${formatExactDuration(needed)}${rounds > 1 ? " a round" : ""}.`
+                  : `Shared between the poses${rounds > 1 ? " each round" : ""}: ${shortest === longest ? "" : `${formatExactDuration(shortest)} to `}${formatExactDuration(longest)} each. A pose with its own duration keeps it.`
+              : sectionPoseDuration(section) > 0 ? `From poses: ${formatDuration(sectionPoseDuration(section))}${rounds > 1 ? " each round" : ""}` : "Optional: practice shares it between the poses, so you don't have to time each one."}
           </span>
         </div>
       )}
@@ -191,6 +203,7 @@ export function SectionEditor({
               entry={entry}
               switchSides={!!section.switchSides && rounds > 1}
               pose={posesById.get(entry.poseId)}
+              share={shares?.get(entry.id)}
               expanded={expanded === entry.id}
               selected={selected ? selected.has(entry.id) : undefined}
               onSelect={() => toggleSelected(entry.id)}
@@ -326,11 +339,13 @@ function sidesHint(entry: PoseEntry, first: Side | undefined, switchSides: boole
   return worksBothSides(entry) ? undefined : "Done on one side only here.";
 }
 
-function PoseRow({ entry, switchSides, pose, expanded, selected, onSelect, onToggle, onChange, menu }: {
+function PoseRow({ entry, switchSides, pose, share, expanded, selected, onSelect, onToggle, onChange, menu }: {
   entry: PoseEntry;
   /** Its section works the other side each round */
   switchSides: boolean;
   pose?: Pose;
+  /** Its seconds from the section's time, when it has no duration of its own */
+  share?: number;
   expanded: boolean;
   /** Whether the pose is ticked, while selecting several; undefined otherwise */
   selected?: boolean;
@@ -396,6 +411,7 @@ function PoseRow({ entry, switchSides, pose, expanded, selected, onSelect, onTog
         </div>
         <div className="pose-row-chips">
           {entry.duration !== undefined && <span className="chip"><Icon name="clock" size={13} />{formatDuration(entry.duration)}</span>}
+          {share !== undefined && <span className="chip chip-share" title={`Its share of the section's time${timesThrough(entry) > 1 ? ", each time" : ""}`}><Icon name="sparkles" size={13} />{formatExactDuration(share)}</span>}
           {entry.breath && <span className="chip" title={entry.breath}><Icon name="wind" size={13} /></span>}
           {entry.customCues.length > 0 && <span className="chip" title="Your cues"><Icon name="cue" size={13} />{entry.customCues.length}</span>}
           {entry.notes && <span className="chip" title="Notes"><Icon name="note" size={13} /></span>}

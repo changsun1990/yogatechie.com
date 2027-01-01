@@ -16,7 +16,7 @@ import { SEARCH_SEQUENCE_ID } from "../../lib/searchSequence";
 import { useSearchSequence } from "../templates/useSearchSequence";
 import { Dropdown } from "./Dropdown";
 import { MusicMenu, SpotifyDock } from "./MusicMenu";
-import { usePractice, type FlatPose, type PracticeVoice } from "./usePractice";
+import { usePractice, type FlatPose, type PracticeTiming, type PracticeVoice } from "./usePractice";
 
 /** Practice one of the user's sequences, a community sequence, or one of YogaGeek's templates */
 export function PracticePage({ shared = false, template = false }: { shared?: boolean; template?: boolean }) {
@@ -53,7 +53,12 @@ export function PracticePage({ shared = false, template = false }: { shared?: bo
 const VOICES: { value: PracticeVoice; label: string; detail: string; icon: IconName }[] = [
   { value: "silent", label: "Silent", detail: "No voice — just timers and chimes", icon: "volumeOff" },
   { value: "poseNames", label: "Pose names", detail: "Says each pose's name as you reach it", icon: "volumeLow" },
-  { value: "namesAndCues", label: "Names & cues", detail: "Says the name, then reads the cues", icon: "volume" },
+  { value: "namesAndCues", label: "Names & cues", detail: "Says the name, then as many cues as the pose has time for", icon: "volume" },
+];
+
+const TIMINGS: { value: PracticeTiming; label: string; detail: string; icon: IconName }[] = [
+  { value: "smart", label: "Smart timing", detail: "Shares each section's time between its poses and moves on for you", icon: "sparkles" },
+  { value: "section", label: "Section timer", detail: "One timer for the section; you move between poses", icon: "clock" },
 ];
 
 function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: { sequence: Sequence; posesById: ReturnType<typeof useData>["posesById"]; shared: boolean; startSection?: number; exitTo: string }) {
@@ -92,23 +97,34 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
     navigate(exitTo);
   };
 
+  // The next photo is ready when its pose comes
+  const nextPhoto = p.upcoming?.pose?.imageURL;
+  useEffect(() => {
+    if (nextPhoto) new Image().src = nextPhoto;
+  }, [nextPhoto]);
+
   // Space plays and pauses, arrows move between poses, Escape leaves
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.target as HTMLElement)?.closest("input, textarea, select, button")) return;
+      const target = event.target as HTMLElement;
+      // Space presses a focused button, and Escape closes an open menu first
+      if (target?.closest?.("input, textarea, select") || (event.key === " " && target?.closest?.("button"))) return;
+      if (event.key === "Escape" && document.querySelector(".practice .dropdown-panel")) return;
       if (event.key === " ") { event.preventDefault(); if (p.playing) p.pause(); else p.play(); }
       else if (event.key === "ArrowRight") p.next();
       else if (event.key === "ArrowLeft") p.previous();
       else if (event.key === "Escape") exit();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Before the menus hear it, while an open one can still be seen
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   });
 
   const current = p.current!;
   const cues = entryCues(current.entry, current.pose, current.side);
   const sectionCount = sequence.sections.filter((s) => s.poses.length).length;
   const sectionNumber = sequence.sections.slice(0, current.sectionIndex + 1).filter((s) => s.poses.length).length;
+  const timing = TIMINGS.find((t) => t.value === p.timing)!;
   const voice = VOICES.find((v) => v.value === p.voice)!;
 
   if (p.complete) {
@@ -138,6 +154,20 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
           <span>Section {sectionNumber} of {sectionCount} · {current.sectionName}</span>
         </div>
         <div className="practice-settings">
+          {p.canChooseTiming && (
+            <Dropdown icon={timing.icon} label={timing.label}>
+              {(close) => (
+                <>
+                  <p className="dropdown-title">Timing</p>
+                  {TIMINGS.map((t) => (
+                    <button key={t.value} className={`dropdown-option ${t.value === p.timing ? "selected" : ""}`} onClick={() => { p.setTiming(t.value); close(); }}>
+                      <Icon name={t.icon} size={18} /><span><strong>{t.label}</strong><small>{t.detail}</small></span>{t.value === p.timing && <Icon name="check" size={16} />}
+                    </button>
+                  ))}
+                </>
+              )}
+            </Dropdown>
+          )}
           <Dropdown icon={voice.icon} label={`Voice: ${voice.label}`}>
             {(close) => (
               <>
@@ -162,7 +192,7 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
 
       <main className="practice-body">
         <div className="practice-image">
-          <PoseImage pose={current.pose} mirrored={current.entry.mirrored} />
+          <PoseImage key={current.entry.poseId} pose={current.pose} mirrored={current.entry.mirrored} />
         </div>
 
         <div className="practice-info">
@@ -184,7 +214,7 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
           )}
           {current.entry.notes && <p className="practice-notes"><Icon name="note" size={16} />{current.entry.notes}</p>}
 
-          {p.mode === "sectionLevel" && (
+          {(p.mode === "sectionLevel" || p.sharing) && (
             <ol className="section-pose-list">
               {p.sectionPoses.map((item) => (
                 <li key={item.index}>
