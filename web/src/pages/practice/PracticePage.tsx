@@ -16,6 +16,7 @@ import { SEARCH_SEQUENCE_ID } from "../../lib/searchSequence";
 import { useSearchSequence } from "../templates/useSearchSequence";
 import { Dropdown } from "./Dropdown";
 import { MusicMenu, SpotifyDock } from "./MusicMenu";
+import { useImmersive } from "./useImmersive";
 import { usePractice, type FlatPose, type PracticeTiming, type PracticeVoice } from "./usePractice";
 
 /** Practice one of the user's sequences, a community sequence, or one of YogaGeek's templates */
@@ -65,6 +66,7 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
   const user = useUser();
   const navigate = useNavigate();
   const p = usePractice(sequence, posesById, startSection);
+  const { immersive, idle, enter, leave } = useImmersive(p.playing);
   const recorded = useRef(0);
   const started = useRef(false);
 
@@ -87,6 +89,7 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
   // Only when practice completes
   useEffect(() => {
     if (!p.complete) return;
+    leave();
     recordMinutes();
     track("complete_practice", { shared, minutes: Math.round(p.elapsed / 60) });
   }, [p.complete]);
@@ -103,7 +106,7 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
     if (nextPhoto) new Image().src = nextPhoto;
   }, [nextPhoto]);
 
-  // Space plays and pauses, arrows move between poses, Escape leaves
+  // Space plays and pauses, arrows move between poses, F fills the screen, Escape leaves that and then practice
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
@@ -113,7 +116,8 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
       if (event.key === " ") { event.preventDefault(); if (p.playing) p.pause(); else p.play(); }
       else if (event.key === "ArrowRight") p.next();
       else if (event.key === "ArrowLeft") p.previous();
-      else if (event.key === "Escape") exit();
+      else if (event.key.toLowerCase() === "f" && !event.metaKey && !event.ctrlKey && !event.altKey) { if (immersive) leave(); else enter(); }
+      else if (event.key === "Escape") { if (immersive) leave(); else exit(); }
     };
     // Before the menus hear it, while an open one can still be seen
     window.addEventListener("keydown", onKey, true);
@@ -146,7 +150,7 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
   const ring = p.mode === "perPose" ? { remaining: p.timeRemaining, total: p.poseTotal } : p.mode === "sectionLevel" ? { remaining: p.sectionRemaining, total: p.sectionTotal } : null;
 
   return (
-    <div className="practice">
+    <div className={`practice ${immersive ? "immersive" : ""} ${immersive && idle ? "idle" : ""}`}>
       <header className="practice-top">
         <button className="icon-btn" onClick={exit} aria-label="End practice"><Icon name="x" /></button>
         <div className="practice-title">
@@ -192,6 +196,8 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
 
       <main className="practice-body">
         <div className="practice-image">
+          {/* The photo again, blurred, behind the edges the whole photo leaves */}
+          {immersive && current.pose?.imageURL && <img className="practice-backdrop" src={current.pose.imageURL} alt="" aria-hidden="true" />}
           <PoseImage key={current.entry.poseId} pose={current.pose} mirrored={current.entry.mirrored} />
         </div>
 
@@ -243,6 +249,10 @@ function PracticeSession({ sequence, posesById, shared, startSection, exitTo }: 
           </button>
           <button className="icon-btn large" onClick={p.next} aria-label={p.hasNext ? "Next pose" : "Finish"}><Icon name="chevronRight" size={26} /></button>
           <button className="icon-btn large" onClick={p.nextSection} aria-label="Next section" title="Next section"><Icon name="skipForward" /></button>
+          {/* In the corner of the playing buttons, as video players have it, so it doesn't look like a way to enlarge the photo */}
+          <button className="icon-btn large immersive-btn" onClick={immersive ? leave : enter} title={immersive ? "Exit full screen (F)" : "Full screen (F)"} aria-label={immersive ? "Exit full screen" : "Full screen"}>
+            <Icon name={immersive ? "minimize" : "maximize"} size={22} />
+          </button>
         </div>
 
         <div className="practice-foot">

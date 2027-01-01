@@ -789,11 +789,95 @@ button.reps-badge { cursor: pointer; }
 .flow-note { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 700; font-size: 0.9rem; max-width: 220px; }
 .control-buttons { display: flex; align-items: center; gap: 6px; }
 .play-btn { width: 76px; height: 76px; border-radius: 50%; border: 0; background: var(--green); color: #fff; display: grid; place-items: center; box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--green) 70%, transparent); transition: transform 0.1s, background 0.15s; margin: 0 6px; }
+/* Full screen, set apart from the playing buttons; out of the count on wide screens, so play stays in the middle */
+.immersive-btn { margin-left: 10px; margin-right: -64px; background: var(--field); }
+@media (max-width: 760px) { .control-buttons { gap: 2px; } .immersive-btn { margin-left: 4px; margin-right: 0; } }
+/* Phones: the playing buttons stay at the bottom of the screen while the cues scroll */
+@media (max-width: 760px) {
+  .practice:not(.immersive) .practice-controls { display: contents; }
+  .practice:not(.immersive) .practice-timer { align-self: center; margin: 10px 0; }
+  .practice:not(.immersive) .control-buttons { position: sticky; bottom: 0; z-index: 2; justify-content: center; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: var(--surface); box-shadow: 0 -10px 14px -8px var(--surface); }
+  .practice:not(.immersive) .practice-foot { align-self: center; padding: 6px 16px 20px; }
+}
+@media (max-width: 389px) {
+  .control-buttons .icon-btn.large { width: 42px; height: 42px; }
+  .control-buttons .play-btn { width: 64px; height: 64px; margin: 0; }
+  .control-buttons { gap: 1px; }
+}
 .play-btn:hover { background: var(--green-dk); }
 .play-btn:active { transform: scale(0.95); }
 .practice-foot { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 0.9rem; text-align: right; }
 .practice-foot .muted { font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .practice-foot { justify-self: center; align-items: center; text-align: center; } }
+/* Immersive: the whole photo fills the screen. The pose's name and timer stay in the bottom corner; the rest fades
+   while practice plays (.idle). Only restyled, never moved in the page, so Spotify's player keeps playing */
+.practice.immersive { position: fixed; inset: 0; z-index: 80; overflow: clip; background: #17201b; color: #fff; }
+.immersive .practice-body { position: absolute; inset: 0; display: block; max-width: none; padding: 0; }
+.immersive .practice-image { position: absolute; inset: 0; overflow: clip; }
+.immersive .practice-backdrop { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(28px) brightness(0.6); }
+.immersive .practice-image .pose-image { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; background: none; animation: fade 0.5s; }
+.immersive .practice-image .pose-image img { object-fit: contain; }
+/* Darker behind the words and buttons */
+.immersive .practice-body::before, .immersive .practice-body::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 130px; pointer-events: none; transition: opacity 0.4s; }
+.immersive .practice-body::before { top: 0; background: linear-gradient(rgba(12, 20, 16, 0.6), transparent); }
+.immersive .practice-body::after { bottom: 0; height: 200px; background: linear-gradient(transparent, rgba(12, 20, 16, 0.7)); }
+
+.immersive .practice-top { position: relative; z-index: 4; padding: 18px 24px; }
+.immersive .practice-title { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
+.immersive .practice-title span, .immersive .practice-foot .muted { color: rgba(255, 255, 255, 0.8); }
+.immersive .practice-progress { position: absolute; z-index: 5; top: 0; left: 0; right: 0; margin: 0; border-radius: 0; background: rgba(255, 255, 255, 0.2); }
+.immersive .streaming-dock { position: relative; z-index: 3; max-width: 640px; margin-top: 0; }
+.immersive .streaming-hint, .immersive .streaming-hint a { color: #fff; }
+
+.immersive .practice-info { position: absolute; z-index: 2; left: 142px; bottom: 32px; width: min(30vw, 360px); min-height: 92px; justify-content: center; gap: 6px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.immersive .practice-info > :not(.practice-meta, h1) { display: none; }
+.immersive .practice-info h1 { font-size: clamp(1.25rem, 2vw, 1.9rem); line-height: 1.15; }
+.immersive .practice-count { display: none; }
+.immersive .practice-badge { text-shadow: none; }
+.immersive .practice-controls { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; max-width: none; padding: 0 28px 32px; pointer-events: none; }
+.immersive .practice-controls > * { pointer-events: auto; }
+.immersive .practice-timer { justify-self: start; }
+.immersive .practice-timer .timer-ring { width: 92px; height: 92px; border-radius: 50%; background: rgba(12, 20, 16, 0.55); }
+.immersive .timer-ring .track { stroke: rgba(255, 255, 255, 0.25); }
+.immersive .timer-ring .fill { stroke: #a9d3b4; }
+.immersive .timer-text span, .immersive .flow-note { color: rgba(255, 255, 255, 0.85); }
+.immersive .flow-note { width: 92px; font-size: 0; justify-content: center; }
+.immersive .practice-controls .icon-btn { color: #fff; }
+.immersive .immersive-btn { background: rgba(12, 20, 16, 0.45); }
+.immersive .practice-controls .icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+.immersive .practice-top > .icon-btn { color: #fff; background: rgba(12, 20, 16, 0.45); }
+.immersive .practice-foot { max-width: 24vw; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+.immersive .dropdown-panel { color: var(--ink); }
+
+.immersive .practice-top, .immersive .streaming-dock, .immersive .control-buttons, .immersive .practice-foot { transition: opacity 0.4s; }
+/* An open menu keeps the buttons */
+.immersive.idle:not(:has(.dropdown-panel)) { cursor: none; }
+.immersive.idle:not(:has(.dropdown-panel)) :is(.practice-top, .streaming-dock, .control-buttons, .practice-foot) { opacity: 0; pointer-events: none; }
+.immersive.idle:not(:has(.dropdown-panel)) .practice-body::before { opacity: 0; }
+.immersive.idle:not(:has(.dropdown-panel)) .practice-body::after { opacity: 0.75; }
+/* Narrow screens: the name and timer above the buttons */
+@media (max-width: 900px) {
+  .immersive .practice-info { left: 108px; right: 16px; width: auto; min-height: 76px; bottom: calc(118px + env(safe-area-inset-bottom)); }
+  .immersive .practice-controls { display: block; height: calc(194px + env(safe-area-inset-bottom)); padding: 0 16px; }
+  .immersive .practice-timer .timer-ring { width: 76px; height: 76px; }
+  .immersive .timer-text strong { font-size: 1.2rem; }
+  .immersive .timer-text span { font-size: 0.6rem; }
+  .immersive .flow-note { width: 76px; height: 76px; }
+  .immersive .control-buttons { justify-content: center; margin-top: 14px; }
+  .immersive .practice-foot { display: none; }
+  .immersive .practice-body::after { height: 280px; }
+}
+/* A phone on its side: one row, with smaller buttons */
+@media (max-width: 950px) and (max-height: 480px) {
+  .immersive .practice-info { bottom: 14px; width: 28vw; right: auto; }
+  .immersive .practice-controls { height: 90px; }
+  .immersive .control-buttons { position: absolute; right: 16px; bottom: 14px; margin: 0; }
+  .immersive .play-btn { width: 60px; height: 60px; }
+  .immersive .immersive-btn { margin: 0; }
+  .immersive .voice-btn span { display: none; }
+  .immersive .practice-body::after { height: 130px; }
+}
+
 .practice-complete { align-items: center; justify-content: center; padding: 24px; background: linear-gradient(160deg, var(--green-tint), var(--surface) 50%, var(--terra-tint)); }
 .complete-card { text-align: center; max-width: 460px; }
 .complete-icon { width: 84px; height: 84px; border-radius: 28px; display: grid; place-items: center; margin: 0 auto 20px; background: var(--card); color: var(--green-dk); box-shadow: var(--shadow-lg); }
