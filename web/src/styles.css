@@ -791,6 +791,7 @@ button.reps-badge { cursor: pointer; }
 .play-btn { width: 76px; height: 76px; border-radius: 50%; border: 0; background: var(--green); color: #fff; display: grid; place-items: center; box-shadow: 0 10px 26px -8px color-mix(in srgb, var(--green) 70%, transparent); transition: transform 0.1s, background 0.15s; margin: 0 6px; }
 /* Full screen, set apart from the playing buttons; out of the count on wide screens, so play stays in the middle */
 .immersive-btn { margin-left: 10px; margin-right: -64px; background: var(--field); }
+@media (min-width: 761px) { .practice-foot { padding-left: 56px; } }
 @media (max-width: 760px) { .control-buttons { gap: 2px; } .immersive-btn { margin-left: 4px; margin-right: 0; } }
 /* Phones: the playing buttons stay at the bottom of the screen while the cues scroll */
 @media (max-width: 760px) {
