@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../data/auth";
-import { analyticsChoice, setAnalyticsChoice, setAnalyticsUser, track, trackPage, type AnalyticsChoice } from "../lib/analytics";
+import { analyticsChoice, isTeamBrowser, setAnalyticsChoice, setAnalyticsUser, track, trackPage, type AnalyticsChoice } from "../lib/analytics";
 
 /** Sends page views once a visitor allows Analytics, and asks them until they've chosen */
 export function UsageAnalytics() {
@@ -18,7 +18,7 @@ export function UsageAnalytics() {
     setChoice(next);
   }
 
-  if (choice) return null;
+  if (choice || isTeamBrowser()) return null;
   return (
     <div className="analytics-notice" role="dialog" aria-labelledby="analytics-notice-title">
       <p>

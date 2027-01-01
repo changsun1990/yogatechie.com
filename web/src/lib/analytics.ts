@@ -26,6 +26,33 @@ export function setAnalyticsChoice(choice: AnalyticsChoice) {
   }
 }
 
+// Kept in this browser once an admin or beta tester has signed in here, so the reports show only real visitors:
+// it covers their visits while signed out and the pose pages (site-analytics.js) too
+const TEAM_KEY = "yogageek.team";
+let team = false;
+
+/** Whether this browser belongs to an admin or a beta tester, whose visits aren't counted */
+export function isTeamBrowser(): boolean {
+  try {
+    team ||= localStorage.getItem(TEAM_KEY) === "true";
+  } catch {
+    // Without storage it's known again each time they sign in
+  }
+  return team;
+}
+
+/** Stops Analytics in this browser for good, for an admin or a beta tester */
+export function leaveAnalytics() {
+  team = true;
+  try {
+    localStorage.setItem(TEAM_KEY, "true");
+  } catch {
+    // As above
+  }
+  // Google's own switch, for the scrolls and clicks a tag that's already loaded sends by itself
+  (window as unknown as Record<string, unknown>)[`ga-disable-${firebaseConfig.measurementId}`] = true;
+}
+
 let gtag: Gtag | undefined;
 let userId: string | null = null;
 /** The page the tag loaded on, which it counts by itself */
@@ -37,7 +64,7 @@ let firstPage: string | undefined;
  * "config", so the page is "set" first. On the local development server, events are only logged
  */
 function analytics(): Gtag | null {
-  if (analyticsChoice() !== "allowed") return null;
+  if (isTeamBrowser() || analyticsChoice() !== "allowed") return null;
   if (import.meta.env.DEV) return (...args) => console.debug("[YogaGeek] Analytics", ...args);
   if (!gtag) {
     const page = window as unknown as { dataLayer?: unknown[] };

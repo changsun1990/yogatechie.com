@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, setDoc, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { adSourceForSignup, timeZoneForSignup } from "../lib/adSource";
+import { leaveAnalytics } from "../lib/analytics";
 import { poseUse, type PoseUse } from "../lib/poseSuggestions";
 import {
   arrangeTemplates, initialProfileData, parseBilling, parsePose, parsePost, parseProfile, parseSequence, parseSharedSequence, parseTemplate,
@@ -134,6 +135,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => listeners.forEach((stop) => stop());
     // Restarts only for a different account; the name is only needed the first time the profile is created
   }, [uid]);
+
+  // Admins and beta testers aren't counted in Google Analytics
+  useEffect(() => {
+    if (isAdmin || billing.beta) leaveAnalytics();
+  }, [isAdmin, billing.beta]);
 
   const value = useMemo<DataState>(() => {
     const groups = [...new Set([...savedGroups, ...sequences.map((s) => s.group || DEFAULT_GROUP)])].sort((a, b) => a.localeCompare(b));

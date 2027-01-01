@@ -56,6 +56,16 @@
     document.body.appendChild(notice);
   }
 
+  // An admin's or beta tester's browser, marked by the app once they've signed in, isn't counted
+  function isTeam() {
+    try {
+      return localStorage.getItem("yogageek.team") === "true";
+    } catch (e) {
+      return false;
+    }
+  }
+
+  if (isTeam()) return;
   var current = choice();
   if (current === "allowed") load();
   else if (current !== "declined") ask();
