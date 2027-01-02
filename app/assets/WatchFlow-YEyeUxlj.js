@@ -1,1 +1,0 @@
-import e from"./LiveFlow-DpOYelVW.js";import{h as t,l as n}from"./index-CcDoHigN.js";var r=t();function i({source:t,posesById:i,onClose:a}){return(0,r.jsx)(n,{title:t.name,onClose:a,wide:!0,children:(0,r.jsx)(e,{source:t,posesById:i})})}export{i as default};

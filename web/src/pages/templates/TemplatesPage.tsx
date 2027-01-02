@@ -10,8 +10,6 @@ import { EmptyState, PageLoading } from "../../components/ui";
 import { ViewToggle, useCardView } from "../../components/ViewToggle";
 import { templatePoseIds, type Pose, type SequenceTemplate } from "../../lib/models";
 
-const LENGTHS = [5, 10, 15];
-
 /** The goal whose templates anyone can see; the others open with a free account */
 export const FREE_GOAL = "Morning Stretch";
 
@@ -47,6 +45,8 @@ export function TemplatesPage() {
   const [view, setView] = useCardView("templatesView");
   const goals = [...new Set(templates.map((t) => t.goal))];
   const shownGoals = user ? goals : goals.filter((goal) => goal === FREE_GOAL);
+  // Each length the templates shown come in, shortest first
+  const lengths = [...new Set(templates.filter((t) => shownGoals.includes(t.goal)).map((t) => t.minutes))].sort((a, b) => a - b);
 
   return (
     <div className="page">
@@ -61,7 +61,7 @@ export function TemplatesPage() {
         }
       />
       <div className="length-chips" role="group" aria-label="Length">
-        {[null, ...LENGTHS].map((length) => (
+        {[null, ...lengths].map((length) => (
           <button key={length ?? "any"} className={`chip chip-button ${minutes === length ? "selected" : ""}`} aria-pressed={minutes === length} onClick={() => setMinutes(length)}>
             {length ? `${length} min` : "Any length"}
           </button>

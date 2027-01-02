@@ -280,7 +280,7 @@ function TemplateEditor({ initial }: { initial: SequenceTemplate | null }) {
         <Icon name="plus" />Add Section
       </button>
       <p className="fine-print">
-        Sections without a time of their own share the {draft.minutes} minutes by their number of poses. Until a template is published, only YogaGeek's admins see it. The Templates page groups templates by goal, shortest first, and its length filter shows 5, 10 and 15 minutes.
+        Sections without a time of their own share the {draft.minutes} minutes by their number of poses. Until a template is published, only YogaGeek's admins see it. The Templates page groups templates by goal, shortest first, and its length filter shows each length the templates come in.
       </p>
 
       {pickingFor && (

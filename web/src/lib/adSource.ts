@@ -17,9 +17,15 @@ interface Stored extends Tags {
   gclid?: string;
 }
 
-/** Called as the app opens; a newer tagged link replaces an older one */
+/**
+ * Called as the app opens; a newer tagged link replaces an older one. An ad landing on a page of the app, like
+ * yogatechie.com/#/templates, may have its tags after the # rather than before it, so they're read from there too
+ */
 export function rememberAdSource() {
   const params = new URLSearchParams(location.search);
+  new URLSearchParams(location.hash.split("?")[1] ?? "").forEach((value, name) => {
+    if (!params.has(name)) params.set(name, value);
+  });
   const gclid = params.get("gclid")?.trim();
   const clickId = gclid && CLICK_ID.test(gclid) ? gclid : undefined;
   if (!params.get("utm_source") && !clickId) return;
