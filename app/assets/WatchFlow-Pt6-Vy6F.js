@@ -1,1 +1,0 @@
-import e from"./LiveFlow-BFamy827.js";import{h as t,l as n}from"./index-ge3gDbnG.js";var r=t();function i({source:t,posesById:i,onClose:a}){return(0,r.jsx)(n,{title:t.name,onClose:a,wide:!0,children:(0,r.jsx)(e,{source:t,posesById:i})})}export{i as default};

@@ -38,12 +38,13 @@ export const SIDES: Side[] = ["L", "R"];
 
 // ---- turns and arrows
 const RAD = Math.PI / 180;
-export const add = (a: Vec, b: Vec): Vec => a.map((v, i) => v + b[i]);
-export const sub = (a: Vec, b: Vec): Vec => a.map((v, i) => v - b[i]);
-export const mul = (a: Vec, k: number): Vec => a.map((v) => v * k);
+// Places are so common that they have their own quick way
+export const add = (a: Vec, b: Vec): Vec => (a.length === 3 ? [a[0] + b[0], a[1] + b[1], a[2] + b[2]] : a.map((v, i) => v + b[i]));
+export const sub = (a: Vec, b: Vec): Vec => (a.length === 3 ? [a[0] - b[0], a[1] - b[1], a[2] - b[2]] : a.map((v, i) => v - b[i]));
+export const mul = (a: Vec, k: number): Vec => (a.length === 3 ? [a[0] * k, a[1] * k, a[2] * k] : a.map((v) => v * k));
 export const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-export const size = (a: Vec) => Math.hypot(a[0], a[1], a[2]);
+export const size = (a: Vec) => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
 export const unit = (a: Vec): Vec => mul(a, 1 / size(a));
 /** The part of v square to a */
 const square = (v: Vec, a: Vec) => sub(v, mul(a, dot(v, a)));
@@ -97,7 +98,31 @@ const SPINE: [string, number][] = [["spine05", 0.12], ["spine04", 0.3], ["spine0
 const NECK: [string, number][] = [["neck01", 0.2], ["neck02", 0.4], ["neck03", 0.6], ["head", 1]];
 const bend = ([forward, sideways, twist]: Vec, k = 1) => times(times(aboutZ(twist * k), aboutY(sideways * k)), aboutX(forward * k));
 export const hipTurn = (p: RigPose) => times(times(aboutZ(p.yaw), aboutX(p.pitch)), aboutY(p.tilt));
-const footTurn = (f: Vec) => times(times(aboutZ(f[3]), aboutX(f[4])), aboutY(f[5]));
+/** The yaw, pitch and tilt that make a turn of the hips, the ones nearest to those given */
+export function hipAngles(m: Turn, near: Vec): Vec {
+  const pitch = Math.asin(clamp(m[7], -1, 1)) / RAD;
+  let tilt = Math.atan2(-m[6], m[8]) / RAD, yaw = Math.atan2(-m[1], m[4]) / RAD;
+  // Lying flat, yaw and tilt turn her the same way, so only the two together can be told
+  if (1 - m[7] * m[7] < 1e-9) {
+    tilt = near[2];
+    yaw = Math.atan2(m[3], m[0]) / RAD - Math.sign(m[7]) * tilt;
+  }
+  const fit = (v: Vec) => v.map((a, i) => a + 360 * Math.round((near[i] - a) / 360));
+  const far = (v: Vec) => v.reduce((sum, a, i) => sum + Math.abs(a - near[i]), 0);
+  const [a, b] = [fit([yaw, pitch, tilt]), fit([yaw + 180, 180 - pitch, tilt + 180])];
+  return far(a) <= far(b) ? a : b;
+}
+/** A turn as x, y, z, w, and back */
+export function toFour(m: Turn): Vec {
+  const out = [0, 0, 0, 0];
+  quaternion(m, out, 0);
+  return out;
+}
+export function fromFour(q: Vec): Turn {
+  const [x, y, z, w] = mul(q, 1 / Math.hypot(...q));
+  return [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
+}
+export const footTurn = (f: Vec) => times(times(aboutZ(f[3]), aboutX(f[4])), aboutY(f[5]));
 
 interface Arm {
   turns: Record<string, Turn>;
@@ -233,7 +258,7 @@ export class Rig {
   }
 
   /** The smallest turn of the arm that brings the hand to a place, so neighboring frames get neighboring arms */
-  nudge(q0: Vec, { mid, palm, finger, elbow }: { mid: Vec; palm: Vec; finger: Vec; elbow?: Vec }): Vec {
+  nudge(q0: Vec, { mid, palm, finger, elbow }: { mid: Vec; palm: Vec; finger: Vec; elbow?: Vec }, rounds = 14): Vec {
     const straight = Math.min(q0[3], 9);
     const wristMost = Math.max(80, Math.abs(q0[5])), sidewaysMost = Math.max(32, Math.abs(q0[6]));
     const miss = (q: Vec) => {
@@ -251,7 +276,7 @@ export class Rig {
     };
     let q = q0.slice();
     const ease = [1, 1, 1, 1, 1, 0.8, 0.6];
-    for (let round = 0; round < 14; round++) {
+    for (let round = 0; round < rounds; round++) {
       const r = miss(q);
       const slopes = slopesOf(miss, q, r).map((s, i) => s.map((v) => v * 57.3 * ease[i]));
       // Solved in the angles, which is the same as in the misses and smaller
@@ -295,6 +320,21 @@ export class Rig {
   }
   inward(t: Trunk, side: Side, v: Vec) {
     return forSide(turn(back(t.chest), unit(v)), side);
+  }
+
+  /** A place on her trunk or head, given as it is when she stands at rest, to where a bone has taken it */
+  on(t: Trunk, bone: string, v: Vec): Vec {
+    const H = this.heads;
+    let at = add(H.root, t.shift);
+    let before = "root";
+    if (bone !== before) {
+      for (const [name] of [...SPINE, ...NECK]) {
+        at = add(at, turn(t.turns[before], sub(H[name], H[before])));
+        before = name;
+        if (name === bone) break;
+      }
+    }
+    return add(at, turn(t.turns[bone], sub(v, H[bone])));
   }
 
   hip(t: Trunk, side: Side) {
@@ -417,6 +457,37 @@ export class Rig {
     return this.leg(p, t, side).knee;
   }
 
+  /** A shin's own turn: along it, and the way its front faces. A foot in the air goes with it */
+  shinTurn(p: RigPose, side: Side, t = this.trunk(p)): Turn {
+    const { along, pole, knee } = this.leg(p, t, side);
+    const shin = sub(this.ankle(p, side), knee);
+    return frame(shin, cross(shin, cross(pole, along)));
+  }
+  /** How far the toes are turned from where the front of the shin faces, in degrees; counts less the more the foot points */
+  toesOut(p: RigPose, side: Side, t = this.trunk(p)) {
+    const m = this.shinTurn(p, side, t);
+    const own = turn(back(m), turn(footTurn(p[`foot${side}`]), [0, -1, 0]));
+    return { turned: Math.atan2(own[2], own[1]) / RAD, sure: soft((0.9 - Math.abs(own[0])) / 0.25) };
+  }
+  /** Turns a foot about its ankle */
+  turnFoot(p: RigPose, side: Side, to: Turn) {
+    const foot = p[`foot${side}`];
+    const ball = sub(this.ankle(p, side), turn(to, forSide(sub(this.A, BALL), side)));
+    p[`foot${side}`] = [...ball, ...hipAngles(to, foot.slice(3, 6)), foot[6]];
+  }
+  /** How high the lowest part of a foot is */
+  sole(p: RigPose, side: Side) {
+    const foot = p[`foot${side}`], to = footTurn(foot);
+    // The toes' tip, the ball and the heel; where toes bend on the mat their tip doesn't count
+    return Math.min(...[[0, 0, -0.024], [0, 0.17, -0.02], ...(foot[6] > 20 ? [] : [[0, -0.06, -0.015]])].map((v) => foot[2] + turn(to, v)[2]));
+  }
+
+  /** Which way a knee points, how far out of a straight leg it is, and how high */
+  bend(p: RigPose, side: Side, t = this.trunk(p)) {
+    const { hip, along, pole, knee } = this.leg(p, t, side);
+    return { way: pole, out: size(square(sub(knee, hip), along)), height: knee[2] };
+  }
+
   /** Every joint's turn from its parent, as x, y, z, w one after another, and the hips' shift */
   pack(p: RigPose, turns: Float32Array, at: number, shift: Float32Array, shiftAt: number) {
     const t = this.trunk(p);
@@ -497,7 +568,7 @@ function linear(A: Vec[], b: Vec): Vec {
   return x;
 }
 
-function quaternion(m: Turn, out: Float32Array, at: number) {
+function quaternion(m: Turn, out: Float32Array | number[], at: number) {
   const [a, b, c, d, e, f, g, h, i] = m;
   const t = [1 + a - e - i, 1 - a + e - i, 1 - a - e + i, 1 + a + e + i];
   const k = t.indexOf(Math.max(...t));

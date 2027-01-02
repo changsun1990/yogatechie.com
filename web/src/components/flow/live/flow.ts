@@ -16,6 +16,8 @@ interface LibraryPose {
   pose: string;
   kind: Kind;
   one?: 1;
+  /** Always shown on both sides, one after the other, as its photo shows it */
+  both?: 1;
   /** Where she comes back to between two sides, on an inhale */
   center?: string;
   /** The breath she moves in on, and whether the other would do as well */
@@ -76,11 +78,11 @@ const DIRECT: Partial<Record<Kind, Kind[]>> = {
 /** Further ways between the poses she passes through */
 const LINKS: [string, string][] = [
   ["fold", "dog"], ["fold", "plank"], ["runner_b", "plank"], ["runner_b", "dog"], ["runner_b", "fold"], ["runner_b_L", "plank"], ["runner_b_L", "dog"], ["runner_b_L", "fold"],
-  ["tabletop", "over"], ["over", "easy"], ["sit", "recline"], ["recline", "knees_up"], ["sit", "easy"], ["squat", "sit"], ["runner_b", "tabletop"], ["runner_b_L", "tabletop"],
+  ["tabletop", "over"], ["tabletop", "side_sit"], ["over", "side_sit"], ["side_sit", "sit"], ["side_sit", "easy"], ["sit", "recline"], ["recline", "knees_up"], ["sit", "easy"], ["squat", "sit"], ["runner_b", "tabletop"], ["runner_b_L", "tabletop"],
 ];
 const LINKED = new Set(LINKS.flatMap(([a, b]) => [`${a}>${b}`, `${b}>${a}`]));
 /** Which poses on the way lead into a kind that isn't reached directly */
-const DOORS: Partial<Record<Kind, string[]>> = { lunge: ["runner_b", "runner_b_L", "mountain", "wide"], seat: ["sit", "easy"], supine: ["knees_up", "recline"], shoulders: ["legs_90"], invert: ["dolphin_clasp", "dog"], dog: ["runner_b", "runner_b_L", "fold", "plank", "dog", "tabletop"] };
+const DOORS: Partial<Record<Kind, string[]>> = { lunge: ["runner_b", "runner_b_L", "mountain", "wide"], seat: ["sit", "easy", "side_sit"], supine: ["knees_up", "recline"], shoulders: ["legs_90"], invert: ["dolphin_clasp", "dog"], dog: ["runner_b", "runner_b_L", "fold", "plank", "dog", "tabletop"] };
 
 interface Node {
   name?: string;
@@ -102,6 +104,7 @@ function straight(a: Node, b: Node) {
   if (a.kind === "lunge" && b.kind === "lunge") return feet < 0.7;
   return true;
 }
+const far3 = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const gap = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** The easiest way from one pose to another, through as few others as it takes */
@@ -141,6 +144,8 @@ const ahead = (pose: RigPose, foot: number[]) => {
 function tucked(path: RigPose[], library: Library): RigPose[] {
   return path.flatMap((pose, i) => {
     const before = path[i - 1];
+    // Down to one side, or up from it, her legs just fold
+    if (pose === library.poses.side_sit || before === library.poses.side_sit) return [pose];
     if (!before || before.hip[2] > 0.8 || pose.hip[2] > 0.6 || !before.plantL || !(pose.plantL || pose.plantR) || Math.abs(before.face - pose.face) > 20) return [pose];
     for (const side of ["L", "R"] as const) {
       const from = before[`foot${side}`], to = pose[`foot${side}`];
@@ -153,6 +158,8 @@ function tucked(path: RigPose[], library: Library): RigPose[] {
     return [pose];
   });
 }
+
+const both = (sides?: Side[]): Side[] => (sides?.[0] === "left" ? ["left", "right"] : ["right", "left"]);
 
 const plain = (cue: string) => cuePieces(cue).map((piece) => piece.text).join("").trim();
 
@@ -182,7 +189,7 @@ export function planFlow(template: FlowSource, posesById: Map<string, Pose>, lib
         const known = library.library[entry.poseId];
         if (!known) continue;
         const sides = known.one || known.flow ? roundSides(entry, round, rounds > 1, !!known.one || isOneSided(entry.poseId, posesById.get(entry.poseId))) : undefined;
-        for (const side of known.one ? (sides ?? [undefined]) : [undefined]) entries.push({ entry, known, side, number, round, rounds });
+        for (const side of known.one ? (known.both ? both(sides) : (sides ?? [undefined])) : [undefined]) entries.push({ entry, known, side, number, round, rounds });
       }
     }
   }
@@ -194,9 +201,16 @@ export function planFlow(template: FlowSource, posesById: Map<string, Pose>, lib
     if (alongMat && library.gates[name] !== "seat" && [-15, -30].includes(pose.face) && Math.hypot(pose.footL[0], pose.footL[1]) < 0.4 && pose.hip[2] > 0.6) pose = facing(pose, -60);
     return side === "left" ? mirrored(pose) : pose;
   };
+  /** A pose on its side. Sitting cross-legged, she turns or bends to the other side without changing her legs over */
+  const sided = (name: string, side: Side | undefined, center?: string) => {
+    const pose = place(name, side);
+    if (side !== "left" || !center) return pose;
+    const middle = facing(place(center), pose.face), right = place(name);
+    const same = (["footL", "footR"] as const).every((foot) => far3(right[foot], middle[foot]) < 0.03) && far3(right.hip, middle.hip) < 0.03;
+    return same ? { ...pose, footL: middle.footL, footR: middle.footR, poleL: middle.poleL, poleR: middle.poleR } : pose;
+  };
   /** A pose's props, turned and mirrored with it */
-  const around = (name: string, side?: Side): Prop[] | undefined => {
-    const face = place(name, side).face;
+  const around = (name: string, side?: Side, face = place(name, side).face): Prop[] | undefined => {
     const s = Math.sin((face * Math.PI) / 180), c = Math.cos((face * Math.PI) / 180);
     const across = side === "left" ? -1 : 1;
     return library.props[name]?.map(([kind, left, forward, turn, height]) => ({ kind, x: c * left * across + s * forward, y: s * left * across - c * forward, turn: face + turn * across, height }));
@@ -224,9 +238,13 @@ export function planFlow(template: FlowSource, posesById: Map<string, Pose>, lib
     const before = entries[i - 1];
     const name = displayName(entry, pose);
     const again = before && before.entry === entry && before.round === round;
-    if (known.center && before && before.known.pose === known.pose && before.side !== side) {
+    // A flow that begins or ends in the middle comes back to it by itself
+    const turning = !!before && before.known.pose === known.pose && before.side !== side;
+    if (known.center && before && !known.flow?.some(([position], at, all) => (!at || at === all.length - 1) && position === known.center) && before.known.pose === known.pose && before.side !== side) {
       const line = breathe(other(last), "back to center");
-      stops.push({ pose: place(known.center), kind: known.kind, part: { number, round, rounds, name, sanskrit: displaySanskrit(entry, pose) || undefined, cue: line.replace("back", "come back"), say: [line], tips: [], hold: 0.5, props: around(known.center) } });
+      // Only her body comes to the middle; she doesn't turn on the mat for it
+      const { face } = stops[stops.length - 1].pose;
+      stops.push({ pose: facing(place(known.center), face), kind: known.kind, part: { number, round, rounds, name, sanskrit: displaySanskrit(entry, pose) || undefined, cue: line.replace("back", "come back"), say: [line], tips: [], hold: 0.5, props: around(known.center, undefined, face) } });
     }
     const said = times.get(entry.poseId) ?? 0;
     times.set(entry.poseId, said + 1);
@@ -239,15 +257,15 @@ export function planFlow(template: FlowSource, posesById: Map<string, Pose>, lib
     if (known.flow) {
       const end = known.flow.length - 1;
       known.flow.forEach(([position, breath, say], at) => {
-        const line = breathe(breath, say);
+        const line = breathe(breath, !at && turning && position === known.center ? "back to center" : say);
         stops.push({
-          pose: place(position, side), kind: known.kind, via: at ? undefined : via,
+          pose: sided(position, side, known.center), kind: known.kind, via: at ? undefined : via,
           part: { ...shown, props: around(position, side), say: at ? [line] : [`${label[0].toUpperCase()}${label.slice(1)}.`, line], tips: at === end ? [...tips] : [], hold: 1 },
         });
       });
     } else {
       const line = i ? breathe(known.breath ?? "in", label, !!known.easy) : `Begin in ${low(label)}.`;
-      stops.push({ pose: place(known.pose, side), kind: known.kind, via, part: { ...shown, props: around(known.pose, side), say: [line], tips: [...tips], hold: HOLD } });
+      stops.push({ pose: sided(known.pose, side, known.center), kind: known.kind, via, part: { ...shown, props: around(known.pose, side), say: [line], tips: [...tips], hold: HOLD } });
     }
   });
   if (!stops.length) return [];
@@ -261,6 +279,7 @@ export function planFlow(template: FlowSource, posesById: Map<string, Pose>, lib
     let path = [from.pose];
     if (stop.pose !== from.pose) {
       for (const pose of stop.via ?? []) {
+        if (effort(from.pose, pose) < 0.05) continue;
         path.push(...route(from, { pose, kind: stop.kind }, gates));
         from = { pose, kind: stop.kind };
       }
